@@ -1,10 +1,12 @@
-import '../models/movie.dart';
+import '../models/movie_page.dart';
 
 /// Source of movie data for the UI layer.
 ///
 /// The UI depends only on this interface, never on the HTTP client.
 abstract interface class MovieRepository {
-  Future<List<Movie>> getPopularMovies({int page = 1});
+  /// Returns one page of popular movies, including paging info
+  /// ([MoviePage.page], [MoviePage.totalPages]) so callers can load more.
+  Future<MoviePage> getPopularMovies({int page = 1});
 }
 
 /// Error thrown by a [MovieRepository], with a message that is safe to

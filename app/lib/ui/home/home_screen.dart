@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/models/movie.dart';
 import '../../data/repository/movie_repository.dart';
 import 'home_notifier.dart';
+import 'home_state.dart';
 import 'widgets/movie_list_item.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -11,16 +11,17 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final movies = ref.watch(homeNotifierProvider);
+    final home = ref.watch(homeNotifierProvider);
+    final notifier = ref.read(homeNotifierProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(title: const Text('ViewTracker')),
       body: RefreshIndicator(
-        onRefresh: () => ref.read(homeNotifierProvider.notifier).refresh(),
-        child: movies.when(
-          data: (list) => list.isEmpty
+        onRefresh: notifier.refresh,
+        child: home.when(
+          data: (state) => state.movies.isEmpty
               ? const _MessageView(child: Text('No movies found'))
-              : _MovieList(movies: list),
+              : _MovieList(state: state, onLoadMore: notifier.loadNextPage),
           error: (error, _) => _ErrorView(
             message: error is MovieRepositoryException
                 ? error.message
@@ -35,17 +36,100 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _MovieList extends StatelessWidget {
-  const _MovieList({required this.movies});
+  const _MovieList({required this.state, required this.onLoadMore});
 
-  final List<Movie> movies;
+  /// Start loading the next page when the user is this close to the end.
+  static const _loadMoreThreshold = 600.0;
+
+  final HomeState state;
+  final VoidCallback onLoadMore;
+
+  /// Handles both real scrolling ([ScrollUpdateNotification]) and layout
+  /// changes ([ScrollMetricsNotification]); the latter covers a first page
+  /// too short to fill the screen, where the user cannot scroll at all.
+  bool _onNotification(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollUpdateNotification(depth: 0, :final metrics) => metrics,
+      ScrollMetricsNotification(depth: 0, :final metrics) => metrics,
+      _ => null,
+    };
+    // After a failure, wait for the user to tap "Retry" instead of
+    // re-requesting on every scroll event.
+    if (metrics != null &&
+        metrics.extentAfter < _loadMoreThreshold &&
+        state.loadMoreError == null) {
+      onLoadMore();
+    }
+    return false; // Let the RefreshIndicator see the notifications too.
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: movies.length,
-      itemBuilder: (context, index) => MovieListItem(movie: movies[index]),
+    final movies = state.movies;
+    return NotificationListener<Notification>(
+      onNotification: _onNotification,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        // One extra row at the bottom for the loading / error / end footer.
+        itemCount: movies.length + 1,
+        itemBuilder: (context, index) => index < movies.length
+            ? MovieListItem(key: ValueKey(movies[index].id), movie: movies[index])
+            : _ListFooter(state: state, onRetry: onLoadMore),
+      ),
+    );
+  }
+}
+
+class _ListFooter extends StatelessWidget {
+  const _ListFooter({required this.state, required this.onRetry});
+
+  final HomeState state;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final error = state.loadMoreError;
+
+    final Widget child;
+    if (error != null) {
+      child = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            error,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry'),
+          ),
+        ],
+      );
+    } else if (state.hasMore) {
+      // Shown while the next page loads (and briefly before it starts).
+      child = const SizedBox.square(
+        dimension: 32,
+        child: CircularProgressIndicator(strokeWidth: 3),
+      );
+    } else {
+      child = Text(
+        "You've reached the end",
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: Center(child: child),
     );
   }
 }

@@ -2,20 +2,28 @@ import 'package:dio/dio.dart';
 
 import '../api/auth_interceptor.dart';
 import '../api/tmdb_api.dart';
-import '../models/movie.dart';
+import '../models/movie_page.dart';
 import 'movie_repository.dart';
 
 /// [MovieRepository] backed by the TMDB REST API.
 class TmdbMovieRepository implements MovieRepository {
   TmdbMovieRepository(this._api);
 
+  /// TMDB rejects `page` values above 500, even when `total_pages` is larger.
+  static const maxPage = 500;
+
   final TmdbApi _api;
 
   @override
-  Future<List<Movie>> getPopularMovies({int page = 1}) async {
+  Future<MoviePage> getPopularMovies({int page = 1}) async {
     try {
       final response = await _api.getPopularMovies(page);
-      return response.results;
+      return MoviePage(
+        page: response.page,
+        results: response.results,
+        totalPages: response.totalPages.clamp(0, maxPage),
+        totalResults: response.totalResults,
+      );
     } on DioException catch (e) {
       throw MovieRepositoryException(_messageFor(e));
     }
