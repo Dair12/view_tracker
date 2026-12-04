@@ -1,0 +1,241 @@
+# ViewTracker
+
+Technical documentation
+
+Repository: [https://github.com/Dair12/view_tracker](https://github.com/Dair12/view_tracker)
+
+## Project overview
+
+ViewTracker is a Flutter mobile application for discovering movies, managing a personal movie library and tracking viewing history. The app retrieves movie information directly from The Movie Database (TMDB) REST API and stores cached movie data and personal library entries in a local SQLite database. There are no accounts, logins or separate backend. Users transfer their library and preferences between devices using JSON export and import.
+
+## Core functionality
+
+Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
+
+## Screens and user flows
+
+| Screen / route | Function and behavior |
+| --- | --- |
+| Home `/home` | Lazy poster grid, popular/trending/now playing categories, pagination, pull-to-refresh and offline indicator. |
+| Search `/search` | Title search with 350 ms debounce; year filter and optional genre filtering of loaded results; retain previous results while typing. |
+| Movie details `/movies/:id` | Poster, synopsis, genres, release date, runtime and public rating; add or edit library entry. |
+| Library `/library` | All, Watched, Plan to Watch, Dropped and Favorites; sorting, library statistics and entry removal. |
+| Edit entry `/movies/:id/edit` | Form for status, favorite, optional personal rating (1–10) and note (up to 500 characters). Validate and save locally. |
+| Settings `/settings` | Theme, background refresh, notifications, TMDB attribution, Export data and Import data. |
+| Import `/settings/import` | Select a JSON file, validate it, review the backup summary, confirm restore and display the result. |
+
+### Navigation and visual behavior
+
+Use `go_router` with `StatefulShellRoute.indexedStack` and Material 3 `NavigationBar` for Home, Search, Library and Settings. Details and edit routes receive a numeric movie ID. Preserve tab back stacks, scroll position and form state on rotation. Use Hero poster transitions, `AnimatedSwitcher` for status changes, semantic labels, 48 dp touch targets and text scaling.
+
+## System architecture
+
+The UI observes Riverpod state; widgets do not access HTTP, SQL or files directly. Repositories coordinate the TMDB client, local persistence and backup operations. Personal library data is never sent to TMDB.
+
+```mermaid
+flowchart TD
+    UI[Flutter widgets / go_router] -->|user events| State[Riverpod Notifier / AsyncNotifier]
+    State -->|reactive state| UI
+    State -->|injected repositories| Movie[MovieRepository]
+    State -->|injected repositories| Library[LibraryRepository]
+    State -->|injected repositories| Backup[BackupRepository]
+    Movie --> API[TMDB API - HTTPS]
+    Movie --> DB[Drift / SQLite - reactive local data]
+    Library --> DB
+    Backup --> DB
+    Backup --> JSON[JSON file - import/export]
+```
+
+### Technology stack
+
+| Layer | Technology and purpose |
+| --- | --- |
+| UI / language | Flutter, Dart 3, Material 3; null safety, sealed UI states, data models, extensions and generics. |
+| State and injection | `flutter_riverpod`: `Notifier`, `AsyncNotifier`, `AsyncValue`, `Provider` and `ProviderScope` overrides. |
+| Navigation and async | `go_router`, `Future`, `Stream` and async/await. |
+| Networking / models | `dio`, `retrofit`, `json_serializable`; typed REST clients and response DTOs. |
+| Local data / images | `drift` (SQLite), `shared_preferences`, `cached_network_image` with loading and error placeholders. |
+| Backup and restore | `dart:convert` for JSON; `file_picker` for selection, `path_provider` for temporary storage, `share_plus` for the share sheet; Android document picker for saving files. |
+| Background / tests | `workmanager`, `flutter_local_notifications`, `flutter_test`, `mocktail`, `integration_test` and `flutter_lints`. |
+
+### Lifecycle and state management
+
+Initialize and dispose controllers correctly. Use `AppLifecycleListener` to refresh stale catalog data on resume without duplicating requests. Retain category, search query, scroll state and edit form draft. Use reactive Drift streams for Home and Library. Riverpod providers inject repositories and data sources.
+
+### UI states and error handling
+
+Every asynchronous screen exposes loading, data, empty and error states with retry. Preserve cached data during refresh and display a non-blocking error when a cached list is available. Import and export expose progress, success, cancellation and actionable errors. `ThemeData` and `ColorScheme.fromSeed` provide consistent light and dark themes.
+
+## TMDB REST API
+
+Base URL: `https://api.themoviedb.org/3`
+
+All catalog calls use HTTPS and JSON. Configure `TMDB_API_KEY` at build time and append it as the `api_key` query parameter through a Dio interceptor. Alternatively, TMDB supports an application read access token in the `Authorization` header. No user authentication is involved.
+
+| GET endpoint | Purpose / parameters |
+| --- | --- |
+| `/movie/popular` | Popular movies; `page`, `language`. |
+| `/trending/movie/week` | Weekly trending movies; `page`, `language`. |
+| `/movie/now_playing` | Currently released theatrical movies; `page`, `language`, `region`. |
+| `/search/movie` | Title search; `query`, `page`, `language`, `include_adult=false`, `primary_release_year` (optional). |
+| `/discover/movie` | Filtered discovery; `with_genres`, `primary_release_year`, `sort_by`, `page`, `include_adult=false`. |
+| `/movie/{movie_id}` | Movie details by TMDB ID; `language`. |
+| `/genre/movie/list` | Genre ID and name mapping; `language`. |
+| `/configuration` | Image base URL and supported poster sizes. |
+
+### Request and response example
+
+```http
+GET /3/search/movie?query=batman&page=1&api_key=<KEY>
+```
+
+`200 OK`
+
+```json
+{
+  "page": 1,
+  "total_pages": 20,
+  "total_results": 400,
+  "results": [
+    {
+      "id": 42,
+      "title": "Example Movie",
+      "poster_path": null,
+      "release_date": "2025-01-15",
+      "overview": "Example synopsis",
+      "vote_average": 7.5,
+      "genre_ids": [18]
+    }
+  ]
+}
+```
+
+Map list responses to `MoviePage` and `MovieSummary` DTOs. `MovieDetail` also includes runtime and genres (objects with id/name). Handle missing poster paths, empty release dates and nullable fields. Use stable TMDB IDs as local keys.
+
+### Images and API access
+
+Construct poster URLs from `/configuration` (e.g. `https://image.tmdb.org/t/p/w500` plus `poster_path`). For 401/403, check the credential; for 404, show unavailable details; for 429, respect `Retry-After` when present; for timeout/5xx, retry with backoff and retain cached data. Do not log or commit keys. Credentials embedded in a mobile build are extractable.
+
+API reference: [developer.themoviedb.org/reference/intro/getting-started](https://developer.themoviedb.org/reference/intro/getting-started)
+
+## Local database and offline behavior
+
+Use Drift with SQLite as the source of truth for the personal library and cached catalog. Keep movie metadata separate from user-created library records so refreshing TMDB data cannot overwrite personal fields.
+
+| Table | Fields and constraints |
+| --- | --- |
+| `movies` | `id INTEGER PK` (TMDB ID); `title TEXT`; `overview TEXT`; `poster_path TEXT?`; `release_date TEXT?`; `runtime INTEGER?`; `vote_average REAL?`; `genre_json TEXT`; `fetched_at TEXT`. |
+| `library_entries` | `movie_id INTEGER PK/FK movies.id`; `status TEXT`; `favorite BOOL`; `personal_rating INTEGER?`; `note TEXT?`; `updated_at TEXT`. Enforce valid status and rating. |
+| `feed_items` | `category TEXT` + `page INTEGER` + `position INTEGER` composite PK; `movie_id FK movies.id`; `fetched_at TEXT`. Replace refreshed pages atomically. |
+
+### Local library operations
+
+| Repository operation | Behavior |
+| --- | --- |
+| `watchLibrary(status, favorite)` | Reactive join of `library_entries` and `movies`; filter by status and favorite; sort locally. |
+| `saveEntry(movie, entry)` | Validate status: `watched`, `plan_to_watch` or `dropped`. Favorite is independent of status; rating null or 1–10; note up to 500 characters. Upsert movie and entry in one transaction. |
+| `removeEntry(movieId)` | Delete the personal entry only; keep cached movie metadata. |
+| `watchStats()` | Compute counts by status, favorites and average personal rating from local entries. |
+| `exportBackup()` / `restoreBackup()` | Read saved entries and related movie records into JSON; validate and restore with a Drift transaction. Refresh reactive state after commit. |
+
+### Offline-first catalog
+
+Read cached feed pages from Drift immediately. Fetch TMDB catalog on refresh, then transactionally upsert movie summaries and replace relevant feed ordering. Do not overwrite richer cached detail fields with absent summary fields. Index library status and feed `movie_id`. After an initial successful fetch, cached pages and saved titles remain accessible in airplane mode; uncached titles need internet. Local edits and backup/restore require no network.
+
+### Preferences and migration
+
+Use `shared_preferences` for `theme_mode`, `background_refresh_enabled` and `notifications_enabled`; track last catalog refresh times separately. Test Drift schema migrations to preserve existing entries. Export portable preferences in JSON; apply them after a successful restore. Device permissions and temporary cache state remain device-specific. There is no automatic cross-device synchronization; exported backups are the recovery mechanism.
+
+## Data export and import
+
+Users can move their entire personal library to another device without an account. Backups contain all saved movies, their library status, favorites, ratings, notes, timestamps, movie snapshots for offline use and portable application settings. Catalog feed caches, image files and credentials are excluded.
+
+### Export flow
+
+Settings → Export data → read a consistent SQLite snapshot and preferences → serialize a UTF-8 JSON file (`viewtracker_backup_YYYY-MM-DD.json`) → save through the system document picker or share via the native share sheet (Telegram, WhatsApp, Files or other apps). Display success or a file-write error. Users choose where to keep the backup; ViewTracker does not upload it automatically.
+
+### Backup JSON format
+
+```json
+{
+  "format": "viewtracker_backup",
+  "schema_version": 1,
+  "exported_at": "2026-12-01T09:00:00Z",
+  "settings": {
+    "theme_mode": "dark",
+    "background_refresh_enabled": true,
+    "notifications_enabled": false
+  },
+  "movies": [
+    {
+      "id": 42,
+      "title": "Example Movie",
+      "overview": "Example synopsis",
+      "poster_path": null,
+      "release_date": "2025-01-15",
+      "runtime": 110,
+      "vote_average": 7.5,
+      "genres": [18]
+    }
+  ],
+  "library_entries": [
+    {
+      "movie_id": 42,
+      "status": "watched",
+      "favorite": true,
+      "personal_rating": 8,
+      "note": null,
+      "updated_at": "2026-11-30T18:00:00Z"
+    }
+  ]
+}
+```
+
+### Import flow
+
+Settings → Import data → select a downloaded JSON file via the system picker → validate and preview movie counts → confirm restore → write to SQLite → apply portable preferences → display success and refresh Library. On a new device, this recreates the saved library offline. On an existing device, merge by TMDB ID, updating matching entries only after confirmation; preserve unrelated entries.
+
+### Validation and transactional restore
+
+Accept only a readable JSON object within a reasonable size limit (e.g. 20 MB). Require the exact format identifier, supported integer `schema_version`, required arrays and settings object. Validate field types, positive unique TMDB IDs, foreign-key references, nonempty titles, allowed status values, boolean favorites, rating range, note length, valid timestamps and supported preference values. Reject unrelated, malformed, unsupported or inconsistent files before any writes.
+
+Restore movie snapshots first, then upsert library entries in a single Drift transaction using parameterized queries. Roll back on any database failure. Apply preferences only after commit; report and retry if saving preferences fails. Cancellation or validation failure leaves existing data unchanged. JSON backups are unencrypted; warn users before sharing personal notes and history.
+
+## Background work, setup and testing
+
+### Background refresh and notifications
+
+Register a top-level Workmanager `callbackDispatcher`. Initialize the local database, Dio client and repositories in the background isolate. Schedule a unique periodic catalog refresh, for example every six hours with network connectivity, and write refreshed data into Drift. Android schedules execution opportunistically. Cancel the task in Settings and refresh on foreground resume when stale. Request Android 13+ `POST_NOTIFICATIONS` permission after opt-in; optionally notify when new releases are cached. Database updates continue if notifications are denied.
+
+### Source structure
+
+```text
+lib/
+  core/{network,theme,router,background}/
+  data/{api,models,local,repositories,backup}/
+  features/{home,search,details,library,settings,backup}/
+  providers/
+test/
+integration_test/
+```
+
+### Setup and verification commands
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run --dart-define=TMDB_API_KEY=<YOUR_KEY>
+flutter test
+flutter analyze
+flutter test integration_test
+```
+
+Obtain a TMDB API key and supply it locally. Keep real values out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings; follow TMDB attribution terms.
+
+### Testing and code quality
+
+**Unit tests (minimum five):** DTO parsing with missing fields, catalog caching and fallback, library validation/upsert, reactive status filtering, and search debounce/stale-response handling. Add backup round-trip, wrong format/version, malformed JSON, duplicate IDs, invalid references and rollback tests.
+
+**Widget tests (minimum three):** Home loading/error/empty/data states, edit form validation and save, Library filtering or navigation; also test import preview, cancellation and validation errors. Use fakes, mocktail and `ProviderScope` overrides instead of the real API.
+
+**Integration tests:** Home → Details → Edit → Library; export a library, import into an empty database and verify movies, preferences and statistics. Verify cached Home, library edits and restore in airplane mode, theme persistence, rotation and a background database update. All tests must pass and `flutter analyze` must report zero issues. Maintain at least 15 meaningful Git commits over two weeks. README includes app overview, stack rationale, light/dark screenshots, setup, API and requirement-to-file references.
