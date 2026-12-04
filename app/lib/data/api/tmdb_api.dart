@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/movie_detail.dart';
 import '../models/movie_page.dart';
 
 part 'tmdb_api.g.dart';
@@ -16,4 +17,7 @@ abstract class TmdbApi {
 
   @GET('movie/popular')
   Future<MoviePage> getPopularMovies(@Query('page') int page);
+
+  @GET('movie/{movie_id}')
+  Future<MovieDetail> getMovieDetails(@Path('movie_id') int movieId);
 }

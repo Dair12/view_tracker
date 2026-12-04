@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../api/auth_interceptor.dart';
 import '../api/tmdb_api.dart';
+import '../models/movie_detail.dart';
 import '../models/movie_page.dart';
 import 'movie_repository.dart';
 
@@ -29,6 +30,18 @@ class TmdbMovieRepository implements MovieRepository {
     }
   }
 
+  @override
+  Future<MovieDetail> getMovieDetails(int movieId) async {
+    try {
+      return await _api.getMovieDetails(movieId);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        throw const MovieRepositoryException('Movie details are unavailable.');
+      }
+      throw MovieRepositoryException(_messageFor(e));
+    }
+  }
+
   String _messageFor(DioException e) {
     if (e.error is MissingTokenException) {
       return MissingTokenException.description;
@@ -41,7 +54,7 @@ class TmdbMovieRepository implements MovieRepository {
         return 'No internet connection. Check your network and try again.';
       case DioExceptionType.badResponse:
         final status = e.response?.statusCode;
-        if (status == 401) {
+        if (status == 401 || status == 403) {
           return 'Invalid TMDB token. Check the value in env.json.';
         }
         return 'Server error ($status). Please try again later.';

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/repository/movie_repository.dart';
@@ -73,9 +74,22 @@ class _MovieList extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         // One extra row at the bottom for the loading / error / end footer.
         itemCount: movies.length + 1,
-        itemBuilder: (context, index) => index < movies.length
-            ? MovieListItem(key: ValueKey(movies[index].id), movie: movies[index])
-            : _ListFooter(state: state, onRetry: onLoadMore),
+        itemBuilder: (context, index) {
+          if (index == movies.length) {
+            return _ListFooter(state: state, onRetry: onLoadMore);
+          }
+
+          final movie = movies[index];
+          return MovieListItem(
+            key: ValueKey(movie.id),
+            movie: movie,
+            onTap: () => context.pushNamed(
+              'movieDetails',
+              pathParameters: {'id': movie.id.toString()},
+              extra: movie,
+            ),
+          );
+        },
       ),
     );
   }

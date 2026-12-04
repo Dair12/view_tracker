@@ -12,6 +12,8 @@ ViewTracker is a Flutter mobile application for discovering movies, managing a p
 
 Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
 
+The current app implements the paginated Popular feed and movie details. The remaining catalog categories, search, personal library, persistent catalog cache, settings and backup flows below describe the target architecture.
+
 ## Screens and user flows
 
 | Screen / route | Function and behavior |
@@ -27,6 +29,8 @@ Browse popular, trending and currently released movies; search by title; view mo
 ### Navigation and visual behavior
 
 Use `go_router` with `StatefulShellRoute.indexedStack` and Material 3 `NavigationBar` for Home, Search, Library and Settings. Details and edit routes receive a numeric movie ID. Preserve tab back stacks, scroll position and form state on rotation. Use Hero poster transitions, `AnimatedSwitcher` for status changes, semantic labels, 48 dp touch targets and text scaling.
+
+The current router registers `/home` and `/movies/:id`. Tapping a movie on Home pushes its details route with a shared poster Hero, and Back returns to the existing feed and scroll position. Opening `/movies/:id` directly works with a positive TMDB ID alone. Add the tab shell when the other tabs are available. The Add/Edit action will use the library repository and edit route when they are implemented.
 
 ## System architecture
 
@@ -66,11 +70,13 @@ Initialize and dispose controllers correctly. Use `AppLifecycleListener` to refr
 
 Every asynchronous screen exposes loading, data, empty and error states with retry. Preserve cached data during refresh and display a non-blocking error when a cached list is available. Import and export expose progress, success, cancellation and actionable errors. `ThemeData` and `ColorScheme.fromSeed` provide consistent light and dark themes.
 
+Movie details use a Riverpod `FutureProvider.autoDispose.family` keyed by movie ID. It calls `MovieRepository.getMovieDetails` and exposes a retry action on failure. When opened from Home, the screen displays the selected movie summary immediately and retains it if the detail request fails. The summary is available in memory for the current app session. A direct visit loads the details from TMDB. The detail record adds genre names and runtime, and the screen displays the full release date, TMDB rating and synopsis. Missing poster art has a placeholder. Missing date, runtime, rating and synopsis have readable fallback text.
+
 ## TMDB REST API
 
 Base URL: `https://api.themoviedb.org/3`
 
-All catalog calls use HTTPS and JSON. Configure `TMDB_API_KEY` at build time and append it as the `api_key` query parameter through a Dio interceptor. Alternatively, TMDB supports an application read access token in the `Authorization` header. No user authentication is involved.
+All catalog calls use HTTPS and JSON. The app injects the TMDB application read access token as `TMDB_TOKEN` at build time. A Dio interceptor sends it in the `Authorization: Bearer` header. No user authentication is involved.
 
 | GET endpoint | Purpose / parameters |
 | --- | --- |
@@ -86,7 +92,8 @@ All catalog calls use HTTPS and JSON. Configure `TMDB_API_KEY` at build time and
 ### Request and response example
 
 ```http
-GET /3/search/movie?query=batman&page=1&api_key=<KEY>
+GET /3/search/movie?query=batman&page=1
+Authorization: Bearer <TMDB_TOKEN>
 ```
 
 `200 OK`
@@ -110,11 +117,11 @@ GET /3/search/movie?query=batman&page=1&api_key=<KEY>
 }
 ```
 
-Map list responses to `MoviePage` and `MovieSummary` DTOs. `MovieDetail` also includes runtime and genres (objects with id/name). Handle missing poster paths, empty release dates and nullable fields. Use stable TMDB IDs as local keys.
+Map list responses to `MoviePage` and the summary DTO `Movie`. `MovieDetail` extends `Movie` with runtime in minutes and a list of `MovieGenre` objects with IDs and names. Handle missing poster paths, empty release dates and nullable fields. Use stable TMDB IDs as local keys.
 
 ### Images and API access
 
-Construct poster URLs from `/configuration` (e.g. `https://image.tmdb.org/t/p/w500` plus `poster_path`). For 401/403, check the credential; for 404, show unavailable details; for 429, respect `Retry-After` when present; for timeout/5xx, retry with backoff and retain cached data. Do not log or commit keys. Credentials embedded in a mobile build are extractable.
+The app currently constructs poster URLs using `https://image.tmdb.org/t/p/w500` plus `poster_path`. The catalog configuration endpoint will supply supported poster sizes when implemented. For 401/403, check the credential. For 404, show unavailable details. The current screens offer manual retry. When adding automated retries, respect `Retry-After` for 429 and use backoff for timeouts and 5xx responses while retaining cached data. Do not log or commit tokens. Credentials embedded in a mobile build are extractable.
 
 API reference: [developer.themoviedb.org/reference/intro/getting-started](https://developer.themoviedb.org/reference/intro/getting-started)
 
@@ -209,6 +216,10 @@ Register a top-level Workmanager `callbackDispatcher`. Initialize the local data
 
 ### Source structure
 
+The current implementation is under `lib/data/{api,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens, and `lib/ui/widgets/` holds the shared movie poster.
+
+The target structure covers the remaining features.
+
 ```text
 lib/
   core/{network,theme,router,background}/
@@ -221,16 +232,25 @@ integration_test/
 
 ### Setup and verification commands
 
+From the repository root, enter `app/`, install the Flutter dependencies, and create `env.json` from the example. Set `TMDB_TOKEN` in `env.json` to your TMDB API Read Access Token before running the app.
+
 ```bash
+cd app/
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-flutter run --dart-define=TMDB_API_KEY=<YOUR_KEY>
-flutter test
-flutter analyze
-flutter test integration_test
+cp env.example.json env.json  # First-time setup only
 ```
 
-Obtain a TMDB API key and supply it locally. Keep real values out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings; follow TMDB attribution terms.
+Run the app and verification commands from `app/` after setting the token.
+
+```bash
+flutter run --dart-define-from-file=env.json
+flutter analyze
+flutter test
+```
+
+Run `dart run build_runner build` from `app/` after changing the Retrofit or JSON model definitions. When integration tests are available, run `flutter test integration_test` from `app/`.
+
+Keep real credentials out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings and follow TMDB attribution terms.
 
 ### Testing and code quality
 

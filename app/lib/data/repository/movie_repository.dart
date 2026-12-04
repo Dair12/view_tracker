@@ -1,3 +1,4 @@
+import '../models/movie_detail.dart';
 import '../models/movie_page.dart';
 
 /// Source of movie data for the UI layer.
@@ -7,6 +8,9 @@ abstract interface class MovieRepository {
   /// Returns one page of popular movies, including paging info
   /// ([MoviePage.page], [MoviePage.totalPages]) so callers can load more.
   Future<MoviePage> getPopularMovies({int page = 1});
+
+  /// Returns the full record for a TMDB movie ID.
+  Future<MovieDetail> getMovieDetails(int movieId);
 }
 
 /// Error thrown by a [MovieRepository], with a message that is safe to

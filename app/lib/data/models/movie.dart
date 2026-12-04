@@ -31,10 +31,9 @@ class Movie {
       posterPath == null ? null : '${TmdbConfig.imageBaseUrl}$posterPath';
 
   /// Release year (e.g. "2024"), or `null` when the date is missing/invalid.
-  String? get releaseYear {
-    final date = DateTime.tryParse(releaseDate ?? '');
-    return date?.year.toString();
-  }
+  String? get releaseYear => releaseDateTime?.year.toString();
+
+  DateTime? get releaseDateTime => DateTime.tryParse(releaseDate ?? '');
 
   Map<String, dynamic> toJson() => _$MovieToJson(this);
 }
