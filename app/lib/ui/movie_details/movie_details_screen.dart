@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/library_status.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_detail.dart';
+import '../../data/repository/library_repository.dart';
 import '../../data/repository/movie_repository.dart';
+import '../../di/providers.dart';
 import '../widgets/movie_poster.dart';
 import 'movie_details_provider.dart';
 
@@ -129,6 +132,8 @@ class _MovieDescription extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
+        _LibraryStatusSelector(movie: movie),
+        const SizedBox(height: 24),
         Semantics(
           header: true,
           child: Text('Synopsis', style: theme.textTheme.titleLarge),
@@ -140,6 +145,87 @@ class _MovieDescription extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Lets the user save the movie as Watched, Plan to Watch or Dropped.
+/// Tapping the selected status again removes the movie from the library.
+class _LibraryStatusSelector extends ConsumerWidget {
+  const _LibraryStatusSelector({required this.movie});
+
+  final Movie movie;
+
+  static const _icons = {
+    LibraryStatus.watched: Icons.check_circle_outline,
+    LibraryStatus.planToWatch: Icons.schedule,
+    LibraryStatus.dropped: Icons.block,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(libraryStatusProvider(movie.id));
+    final status = saved.value;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'My library',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<LibraryStatus>(
+            segments: [
+              for (final option in LibraryStatus.values)
+                ButtonSegment(
+                  value: option,
+                  icon: Icon(_icons[option]),
+                  label: Text(option.label, textAlign: TextAlign.center),
+                ),
+            ],
+            selected: {?status},
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            // Wait for the first database read so the buttons never show a
+            // wrong state.
+            onSelectionChanged: saved.hasValue || saved.hasError
+                ? (selection) => _onSelectionChanged(context, ref, selection)
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _onSelectionChanged(
+    BuildContext context,
+    WidgetRef ref,
+    Set<LibraryStatus> selection,
+  ) async {
+    final repository = ref.read(libraryRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final status = selection.firstOrNull;
+
+    String message;
+    try {
+      if (status == null) {
+        await repository.removeEntry(movie.id);
+        message = 'Removed from your library';
+      } else {
+        await repository.saveMovie(movie, status);
+        message = 'Saved to ${status.label}';
+      }
+    } on LibraryRepositoryException catch (e) {
+      message = e.message;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
