@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/library_status.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_detail.dart';
+import '../../data/models/movie_genre.dart';
 import '../../data/repository/library_repository.dart';
 import '../../data/repository/movie_repository.dart';
 import '../../di/providers.dart';
