@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'movie.dart';
+import 'movie_genre.dart';
 
 part 'movie_detail.g.dart';
 
@@ -27,17 +28,4 @@ class MovieDetail extends Movie {
 
   @override
   Map<String, dynamic> toJson() => _$MovieDetailToJson(this);
-}
-
-@JsonSerializable()
-class MovieGenre {
-  const MovieGenre({required this.id, required this.name});
-
-  factory MovieGenre.fromJson(Map<String, dynamic> json) =>
-      _$MovieGenreFromJson(json);
-
-  final int id;
-  final String name;
-
-  Map<String, dynamic> toJson() => _$MovieGenreToJson(this);
 }

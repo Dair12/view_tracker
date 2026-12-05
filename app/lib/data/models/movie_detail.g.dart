@@ -32,9 +32,3 @@ Map<String, dynamic> _$MovieDetailToJson(MovieDetail instance) =>
       'runtime': instance.runtime,
       'genres': instance.genres.map((e) => e.toJson()).toList(),
     };
-
-MovieGenre _$MovieGenreFromJson(Map<String, dynamic> json) =>
-    MovieGenre(id: (json['id'] as num).toInt(), name: json['name'] as String);
-
-Map<String, dynamic> _$MovieGenreToJson(MovieGenre instance) =>
-    <String, dynamic>{'id': instance.id, 'name': instance.name};
