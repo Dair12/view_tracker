@@ -2,32 +2,75 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/movie_discovery.dart';
 import '../../data/repository/movie_repository.dart';
 import 'home_notifier.dart';
 import 'home_state.dart';
+import 'widgets/movie_filter_sheet.dart';
 import 'widgets/movie_list_item.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  Future<void> _showFilters(
+    BuildContext context,
+    WidgetRef ref,
+    MovieDiscovery discovery,
+  ) async {
+    final selection = await showModalBottomSheet<MovieDiscovery>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (_) => MovieFilterSheet(discovery: discovery),
+    );
+    if (context.mounted && selection != null) {
+      ref.read(homeDiscoveryProvider.notifier).apply(selection);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final home = ref.watch(homeNotifierProvider);
-    final notifier = ref.read(homeNotifierProvider.notifier);
+    final discovery = ref.watch(homeDiscoveryProvider);
+    final provider = homeNotifierProvider(discovery);
+    final home = ref.watch(provider);
+    final notifier = ref.read(provider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ViewTracker')),
+      appBar: AppBar(
+        title: const Text('ViewTracker'),
+        actions: [
+          IconButton(
+            tooltip: 'Filter and sort movies',
+            icon: const Icon(Icons.tune),
+            selectedIcon: const Badge(child: Icon(Icons.tune)),
+            isSelected: discovery != MovieDiscovery.defaults,
+            onPressed: () => _showFilters(context, ref, discovery),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: home.when(
           data: (state) => state.movies.isEmpty
-              ? const _MessageView(child: Text('No movies found'))
-              : _MovieList(state: state, onLoadMore: notifier.loadNextPage),
+              ? _MessageView(
+                  child: Text(
+                    discovery == MovieDiscovery.defaults
+                        ? 'No movies found'
+                        : 'No movies match these filters',
+                  ),
+                )
+              : _MovieList(
+                  key: ValueKey(discovery),
+                  state: state,
+                  onLoadMore: notifier.loadNextPage,
+                ),
           error: (error, _) => _ErrorView(
             message: error is MovieRepositoryException
                 ? error.message
                 : 'Something went wrong. Please try again.',
-            onRetry: () => ref.invalidate(homeNotifierProvider),
+            onRetry: () => ref.invalidate(provider),
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
         ),
@@ -37,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _MovieList extends StatelessWidget {
-  const _MovieList({required this.state, required this.onLoadMore});
+  const _MovieList({super.key, required this.state, required this.onLoadMore});
 
   /// Start loading the next page when the user is this close to the end.
   static const _loadMoreThreshold = 600.0;
