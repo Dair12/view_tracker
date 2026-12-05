@@ -216,7 +216,7 @@ Register a top-level Workmanager `callbackDispatcher`. Initialize the local data
 
 ### Source structure
 
-The current implementation is under `lib/data/{api,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens, and `lib/ui/widgets/` holds the shared movie poster.
+The current implementation is under `lib/data/{api,local,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/data/local/app_database.dart` defines the Drift `movies` and `library_entries` tables (schema version 1), and `lib/data/repository/drift_library_repository.dart` implements saving, removing and watching a movie's library status. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens; the details screen lets the user set Watched, Plan to Watch or Dropped. `lib/ui/widgets/` holds the shared movie poster.
 
 The target structure covers the remaining features.
 
@@ -248,7 +248,7 @@ flutter analyze
 flutter test
 ```
 
-Run `dart run build_runner build` from `app/` after changing the Retrofit or JSON model definitions. When integration tests are available, run `flutter test integration_test` from `app/`.
+Run `dart run build_runner build` from `app/` after changing the Retrofit or JSON model definitions or the Drift tables. When a Drift table changes, also raise `schemaVersion` and add an `onUpgrade` migration step. When integration tests are available, run `flutter test integration_test` from `app/`.
 
 Keep real credentials out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings and follow TMDB attribution terms.
 

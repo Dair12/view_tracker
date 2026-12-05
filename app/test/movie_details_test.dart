@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:view_tracker/data/models/library_status.dart';
 import 'package:view_tracker/data/models/movie.dart';
 import 'package:view_tracker/data/models/movie_detail.dart';
 import 'package:view_tracker/data/models/movie_page.dart';
+import 'package:view_tracker/data/repository/library_repository.dart';
 import 'package:view_tracker/data/repository/movie_repository.dart';
 import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
@@ -90,20 +93,117 @@ void main() {
     expect(find.text('Invalid movie ID.'), findsOneWidget);
     expect(repository.requestedIds, [42]);
   });
+
+  testWidgets('Details saves, changes and removes the library status', (
+    tester,
+  ) async {
+    // A narrow phone, so the three status buttons must fit without overflow.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final repository = _MovieRepository(
+      () async => MovieDetail.fromJson({'id': 42, 'title': 'Sparse Movie'}),
+    );
+    final library = _LibraryRepository();
+    final container = await _pumpApp(tester, repository, library: library);
+    container.read(appRouterProvider).go('/movies/42');
+    await tester.pumpAndSettle();
+
+    SegmentedButton<LibraryStatus> selector() => tester.widget(
+      find.byType(SegmentedButton<LibraryStatus>),
+    );
+    expect(selector().selected, isEmpty);
+
+    await tester.ensureVisible(find.text('Plan to Watch'));
+    await tester.tap(find.text('Plan to Watch'));
+    await tester.pumpAndSettle();
+    expect(library.saved[42], LibraryStatus.planToWatch);
+    expect(library.savedMovies.single, isA<MovieDetail>());
+    expect(selector().selected, {LibraryStatus.planToWatch});
+    expect(find.text('Saved to Plan to Watch'), findsOneWidget);
+
+    await tester.tap(find.text('Watched'));
+    await tester.pumpAndSettle();
+    expect(library.saved[42], LibraryStatus.watched);
+    expect(selector().selected, {LibraryStatus.watched});
+
+    await tester.tap(find.text('Watched'));
+    await tester.pumpAndSettle();
+    expect(library.saved, isEmpty);
+    expect(selector().selected, isEmpty);
+    expect(find.text('Removed from your library'), findsOneWidget);
+  });
+
+  testWidgets('Details shows an error when saving fails', (tester) async {
+    final repository = _MovieRepository(
+      () async => MovieDetail.fromJson({'id': 42, 'title': 'Sparse Movie'}),
+    );
+    final library = _LibraryRepository()..failSaves = true;
+    final container = await _pumpApp(tester, repository, library: library);
+    container.read(appRouterProvider).go('/movies/42');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Dropped'));
+    await tester.tap(find.text('Dropped'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save the movie.'), findsOneWidget);
+    expect(library.saved, isEmpty);
+  });
 }
 
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester,
-  MovieRepository repository,
-) async {
+  MovieRepository repository, {
+  LibraryRepository? library,
+}) async {
   const app = ViewTrackerApp();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [movieRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        movieRepositoryProvider.overrideWithValue(repository),
+        libraryRepositoryProvider.overrideWithValue(
+          library ?? _LibraryRepository(),
+        ),
+      ],
       child: app,
     ),
   );
   return ProviderScope.containerOf(tester.element(find.byWidget(app)));
+}
+
+/// In-memory library that behaves like the database: watchers get the
+/// current status and every change after it.
+class _LibraryRepository implements LibraryRepository {
+  final saved = <int, LibraryStatus>{};
+  final savedMovies = <Movie>[];
+  final _changes = StreamController<void>.broadcast();
+  bool failSaves = false;
+
+  @override
+  Stream<LibraryStatus?> watchStatus(int movieId) async* {
+    yield saved[movieId];
+    await for (final _ in _changes.stream) {
+      yield saved[movieId];
+    }
+  }
+
+  @override
+  Future<void> saveMovie(Movie movie, LibraryStatus status) async {
+    if (failSaves) {
+      throw const LibraryRepositoryException('Could not save the movie.');
+    }
+    savedMovies.add(movie);
+    saved[movie.id] = status;
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> removeEntry(int movieId) async {
+    saved.remove(movieId);
+    _changes.add(null);
+  }
 }
 
 class _MovieRepository implements MovieRepository {
