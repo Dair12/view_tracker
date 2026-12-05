@@ -171,8 +171,9 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
                           ],
                         ),
                         data: (genres) {
-                          if (genres.isEmpty)
+                          if (genres.isEmpty) {
                             return const Text('No genres available.');
+                          }
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

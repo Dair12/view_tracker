@@ -85,8 +85,9 @@ class TmdbMovieRepository implements MovieRepository {
         results.sort((a, b) {
           final firstDate = a.releaseDateTime;
           final secondDate = b.releaseDateTime;
-          if (firstDate == null && secondDate == null)
+          if (firstDate == null && secondDate == null) {
             return a.id.compareTo(b.id);
+          }
           if (firstDate == null) return 1;
           if (secondDate == null) return -1;
           final order = firstDate.compareTo(secondDate);
