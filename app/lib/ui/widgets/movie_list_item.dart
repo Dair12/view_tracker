@@ -1,19 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/models/movie.dart';
-import '../../widgets/movie_poster.dart';
+import '../../data/models/library_status.dart';
+import '../../data/models/movie.dart';
+import '../library/library_status_icon.dart';
+import 'movie_poster.dart';
 
 class MovieListItem extends StatelessWidget {
-  const MovieListItem({super.key, required this.movie, required this.onTap});
+  const MovieListItem({
+    super.key,
+    required this.movie,
+    required this.onTap,
+    this.status,
+  });
 
   final Movie movie;
   final VoidCallback onTap;
+
+  /// Library status to show under the rating, if any.
+  final LibraryStatus? status;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colors = theme.colorScheme;
+    final status = this.status;
 
     return InkWell(
       onTap: onTap,
@@ -52,6 +63,21 @@ class MovieListItem extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (status != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(status.icon, size: 18, color: colors.secondary),
+                        const SizedBox(width: 4),
+                        Text(
+                          status.label,
+                          style: textTheme.labelLarge?.copyWith(
+                            color: colors.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

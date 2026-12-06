@@ -6,8 +6,8 @@ import '../../data/models/movie_discovery.dart';
 import '../../data/repository/movie_repository.dart';
 import 'home_notifier.dart';
 import 'home_state.dart';
+import '../widgets/movie_list_item.dart';
 import 'widgets/movie_filter_sheet.dart';
-import 'widgets/movie_list_item.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});

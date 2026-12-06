@@ -9,6 +9,7 @@ import '../../data/models/movie_genre.dart';
 import '../../data/repository/library_repository.dart';
 import '../../data/repository/movie_repository.dart';
 import '../../di/providers.dart';
+import '../library/library_status_icon.dart';
 import '../widgets/movie_poster.dart';
 import 'movie_details_provider.dart';
 
@@ -156,12 +157,6 @@ class _LibraryStatusSelector extends ConsumerWidget {
 
   final Movie movie;
 
-  static const _icons = {
-    LibraryStatus.watched: Icons.check_circle_outline,
-    LibraryStatus.planToWatch: Icons.schedule,
-    LibraryStatus.dropped: Icons.block,
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(libraryStatusProvider(movie.id));
@@ -185,7 +180,7 @@ class _LibraryStatusSelector extends ConsumerWidget {
               for (final option in LibraryStatus.values)
                 ButtonSegment(
                   value: option,
-                  icon: Icon(_icons[option]),
+                  icon: Icon(option.icon),
                   label: Text(option.label, textAlign: TextAlign.center),
                 ),
             ],
