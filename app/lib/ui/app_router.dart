@@ -4,15 +4,41 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models/movie.dart';
 import 'home/home_screen.dart';
+import 'library/library_screen.dart';
 import 'movie_details/movie_details_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/home'),
-      GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+      // Each tab keeps its own back stack and scroll position.
+      StatefulShellRoute(
+        builder: (_, _, navigationShell) =>
+            _AppShell(navigationShell: navigationShell),
+        navigatorContainerBuilder: (_, navigationShell, children) =>
+            _TabStack(index: navigationShell.currentIndex, children: children),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/library',
+                builder: (_, _) => const LibraryScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      // Details opens above the tabs and hides the navigation bar.
       GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
         path: '/movies/:id',
         name: 'movieDetails',
         builder: (context, state) {
@@ -34,6 +60,63 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+class _AppShell extends StatelessWidget {
+  const _AppShell({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        // Tapping the current tab again returns it to its first page.
+        onDestinationSelected: (index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == navigationShell.currentIndex,
+        ),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.video_library_outlined),
+            selectedIcon: Icon(Icons.video_library),
+            label: 'Library',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keeps every tab alive, like `StatefulShellRoute.indexedStack`, but
+/// disables Heroes in hidden tabs. Otherwise a poster shown in both Home
+/// and Library would give details two Heroes with the same tag.
+class _TabStack extends StatelessWidget {
+  const _TabStack({required this.index, required this.children});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: index,
+      children: [
+        for (final (i, child) in children.indexed)
+          HeroMode(
+            enabled: i == index,
+            child: TickerMode(enabled: i == index, child: child),
+          ),
+      ],
+    );
+  }
+}
 
 class _UnknownRoute extends StatelessWidget {
   const _UnknownRoute({required this.message});

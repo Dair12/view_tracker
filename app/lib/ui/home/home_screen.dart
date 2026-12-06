@@ -21,6 +21,8 @@ class HomeScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      // Cover the navigation bar instead of opening inside the Home tab.
+      useRootNavigator: true,
       showDragHandle: true,
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (_) => MovieFilterSheet(discovery: discovery),
