@@ -1,3 +1,4 @@
+import '../models/library_item.dart';
 import '../models/library_status.dart';
 import '../models/movie.dart';
 
@@ -5,6 +6,10 @@ import '../models/movie.dart';
 ///
 /// The UI depends only on this interface, never on the database.
 abstract interface class LibraryRepository {
+  /// Emits the saved movies now and after every change, most recently
+  /// updated first. When [status] is given, only movies with that status.
+  Stream<List<LibraryItem>> watchLibrary({LibraryStatus? status});
+
   /// Emits the saved status of [movieId] now and after every change;
   /// `null` means the movie is not in the library.
   Stream<LibraryStatus?> watchStatus(int movieId);

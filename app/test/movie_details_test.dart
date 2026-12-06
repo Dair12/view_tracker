@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:view_tracker/data/models/library_item.dart';
 import 'package:view_tracker/data/models/library_status.dart';
 import 'package:view_tracker/data/models/movie.dart';
 import 'package:view_tracker/data/models/movie_detail.dart';
@@ -181,6 +182,10 @@ class _LibraryRepository implements LibraryRepository {
   final savedMovies = <Movie>[];
   final _changes = StreamController<void>.broadcast();
   bool failSaves = false;
+
+  @override
+  Stream<List<LibraryItem>> watchLibrary({LibraryStatus? status}) =>
+      throw UnimplementedError();
 
   @override
   Stream<LibraryStatus?> watchStatus(int movieId) async* {

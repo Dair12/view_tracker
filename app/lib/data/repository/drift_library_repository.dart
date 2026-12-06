@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../local/app_database.dart';
+import '../models/library_item.dart';
 import '../models/library_status.dart';
 import '../models/movie.dart';
 import '../models/movie_detail.dart';
@@ -13,6 +14,46 @@ class DriftLibraryRepository implements LibraryRepository {
   DriftLibraryRepository(this._db);
 
   final AppDatabase _db;
+
+  @override
+  Stream<List<LibraryItem>> watchLibrary({LibraryStatus? status}) {
+    final entries = _db.libraryEntries;
+    final movies = _db.movies;
+    final query = _db.select(entries).join([
+      innerJoin(movies, movies.id.equalsExp(entries.movieId)),
+    ]);
+    if (status != null) {
+      query.where(entries.status.equalsValue(status));
+    }
+    query.orderBy([
+      OrderingTerm.desc(entries.updatedAt),
+      OrderingTerm.asc(movies.title),
+    ]);
+
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          _toItem(row.readTable(entries), row.readTable(movies)),
+      ],
+    );
+  }
+
+  static LibraryItem _toItem(LibraryEntryRow entry, MovieRow movie) {
+    return LibraryItem(
+      movie: Movie(
+        id: movie.id,
+        title: movie.title,
+        overview: movie.overview,
+        posterPath: movie.posterPath,
+        releaseDate: movie.releaseDate,
+        // Same default as the TMDB JSON parser.
+        voteAverage: movie.voteAverage ?? 0.0,
+      ),
+      status: entry.status,
+      favorite: entry.favorite,
+      updatedAt: entry.updatedAt,
+    );
+  }
 
   @override
   Stream<LibraryStatus?> watchStatus(int movieId) {
@@ -68,7 +109,9 @@ class DriftLibraryRepository implements LibraryRepository {
   /// erase runtime or genres saved earlier from a [MovieDetail].
   Future<void> _upsertMovie(Movie movie, DateTime now) {
     final detail = movie is MovieDetail ? movie : null;
-    final runtime = detail == null ? const Value<int?>.absent() : Value(detail.runtime);
+    final runtime = detail == null
+        ? const Value<int?>.absent()
+        : Value(detail.runtime);
     final genreJson = detail == null
         ? const Value<String>.absent()
         : Value(jsonEncode([for (final g in detail.genres) g.toJson()]));
@@ -84,8 +127,6 @@ class DriftLibraryRepository implements LibraryRepository {
       genreJson: genreJson,
       fetchedAt: Value(now),
     );
-    return _db
-        .into(_db.movies)
-        .insert(row, onConflict: DoUpdate((_) => row));
+    return _db.into(_db.movies).insert(row, onConflict: DoUpdate((_) => row));
   }
 }
