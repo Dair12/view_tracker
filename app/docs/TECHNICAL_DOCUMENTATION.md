@@ -12,7 +12,7 @@ ViewTracker is a Flutter mobile application for discovering movies, managing a p
 
 Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
 
-The current app implements the paginated Popular feed and movie details. The remaining catalog categories, search, personal library, persistent catalog cache, settings and backup flows below describe the target architecture.
+The current app implements the paginated Popular feed, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, search, favorites, library sorting and statistics, entry editing, persistent catalog cache, settings and backup flows below describe the target architecture.
 
 ## Screens and user flows
 
@@ -30,7 +30,9 @@ The current app implements the paginated Popular feed and movie details. The rem
 
 Use `go_router` with `StatefulShellRoute.indexedStack` and Material 3 `NavigationBar` for Home, Search, Library and Settings. Details and edit routes receive a numeric movie ID. Preserve tab back stacks, scroll position and form state on rotation. Use Hero poster transitions, `AnimatedSwitcher` for status changes, semantic labels, 48 dp touch targets and text scaling.
 
-The current router registers `/home` and `/movies/:id`. Tapping a movie on Home pushes its details route with a shared poster Hero, and Back returns to the existing feed and scroll position. Opening `/movies/:id` directly works with a positive TMDB ID alone. Add the tab shell when the other tabs are available. The Add/Edit action will use the library repository and edit route when they are implemented.
+The current router has a `StatefulShellRoute` with two tabs, Home `/home` and Library `/library`, and a `NavigationBar`. Add Search and Settings as new branches when they exist. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
+
+The Library page shows saved movies, most recently updated first, with filter chips for All, Watched, Plan to Watch and Dropped. It reads `LibraryRepository.watchLibrary`, so a status change on details appears as soon as the user returns. The selected chip survives tab switches. Favorites, sorting, statistics and removal from the list are not implemented yet.
 
 ## System architecture
 
@@ -139,7 +141,7 @@ Use Drift with SQLite as the source of truth for the personal library and cached
 
 | Repository operation | Behavior |
 | --- | --- |
-| `watchLibrary(status, favorite)` | Reactive join of `library_entries` and `movies`; filter by status and favorite; sort locally. |
+| `watchLibrary(status, favorite)` | Reactive join of `library_entries` and `movies`; filter by status and favorite; sort locally. Implemented with the `status` filter, ordered by `updated_at` (newest first, then title); the `favorite` filter is not yet added. |
 | `saveEntry(movie, entry)` | Validate status: `watched`, `plan_to_watch` or `dropped`. Favorite is independent of status; rating null or 1–10; note up to 500 characters. Upsert movie and entry in one transaction. |
 | `removeEntry(movieId)` | Delete the personal entry only; keep cached movie metadata. |
 | `watchStats()` | Compute counts by status, favorites and average personal rating from local entries. |
