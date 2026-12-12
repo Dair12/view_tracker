@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:view_tracker/data/models/movie.dart';
 import 'package:view_tracker/data/models/movie_detail.dart';
+import 'package:view_tracker/data/models/movie_discover_option.dart';
 import 'package:view_tracker/data/models/movie_discovery.dart';
 import 'package:view_tracker/data/models/movie_genre.dart';
 import 'package:view_tracker/data/models/movie_page.dart';
@@ -75,9 +76,29 @@ void main() {
     await tester.tap(find.text('Oldest releases').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Popular movies only'));
+    final includeUpcoming = find.text('Include upcoming');
+    await tester.ensureVisible(includeUpcoming);
+    await tester.tap(includeUpcoming);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Upcoming only').last);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Drama'));
     await tester.tap(find.text('Drama'));
     await tester.tap(find.text('Adventure'));
+
+    final advancedFilters = find.text('Advanced TMDB filters');
+    await tester.ensureVisible(advancedFilters);
+    await tester.tap(advancedFilters);
+    await tester.pumpAndSettle();
+    final from = find.widgetWithText(TextFormField, 'Primary release from');
+    await tester.ensureVisible(from);
+    await tester.enterText(from, '2025-02-31');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use YYYY-MM-DD.'), findsOneWidget);
+    expect(repository.requests, isEmpty);
+
+    await tester.enterText(from, '2025-02-28');
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
 
@@ -88,6 +109,8 @@ void main() {
           releaseYear: 2025,
           popularOnly: true,
           sort: MovieSort.oldest,
+          upcoming: UpcomingMovies.only,
+          options: {MovieDiscoverOption.primaryFrom: '2025-02-28'},
         ),
         1,
       ),
@@ -97,6 +120,7 @@ void main() {
     await tester.tap(filters);
     await tester.pumpAndSettle();
     expect(find.text('2025'), findsOneWidget);
+    expect(find.text('Upcoming only'), findsOneWidget);
     expect(
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
       isTrue,
