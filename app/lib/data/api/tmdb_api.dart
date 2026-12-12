@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/movie_detail.dart';
+import '../models/movie_genre.dart';
 import '../models/movie_page.dart';
 
 part 'tmdb_api.g.dart';
@@ -17,6 +18,18 @@ abstract class TmdbApi {
 
   @GET('movie/popular')
   Future<MoviePage> getPopularMovies(@Query('page') int page);
+
+  @GET('discover/movie')
+  Future<MoviePage> discoverMovies({
+    @Query('page') required int page,
+    @Query('sort_by') required String sortBy,
+    @Query('include_adult') bool includeAdult = false,
+    @Query('with_genres') String? genres,
+    @Query('primary_release_year') int? releaseYear,
+  });
+
+  @GET('genre/movie/list')
+  Future<MovieGenres> getMovieGenres();
 
   @GET('movie/{movie_id}')
   Future<MovieDetail> getMovieDetails(@Path('movie_id') int movieId);

@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:view_tracker/data/models/library_item.dart';
 import 'package:view_tracker/data/models/library_status.dart';
 import 'package:view_tracker/data/models/movie.dart';
 import 'package:view_tracker/data/models/movie_detail.dart';
+import 'package:view_tracker/data/models/movie_discovery.dart';
+import 'package:view_tracker/data/models/movie_genre.dart';
 import 'package:view_tracker/data/models/movie_page.dart';
 import 'package:view_tracker/data/repository/library_repository.dart';
 import 'package:view_tracker/data/repository/movie_repository.dart';
@@ -110,9 +113,8 @@ void main() {
     container.read(appRouterProvider).go('/movies/42');
     await tester.pumpAndSettle();
 
-    SegmentedButton<LibraryStatus> selector() => tester.widget(
-      find.byType(SegmentedButton<LibraryStatus>),
-    );
+    SegmentedButton<LibraryStatus> selector() =>
+        tester.widget(find.byType(SegmentedButton<LibraryStatus>));
     expect(selector().selected, isEmpty);
 
     await tester.ensureVisible(find.text('Plan to Watch'));
@@ -182,6 +184,10 @@ class _LibraryRepository implements LibraryRepository {
   bool failSaves = false;
 
   @override
+  Stream<List<LibraryItem>> watchLibrary({LibraryStatus? status}) =>
+      throw UnimplementedError();
+
+  @override
   Stream<LibraryStatus?> watchStatus(int movieId) async* {
     yield saved[movieId];
     await for (final _ in _changes.stream) {
@@ -212,6 +218,13 @@ class _MovieRepository implements MovieRepository {
   Future<MovieDetail> Function() getDetails;
   final requestedIds = <int>[];
   int feedRequests = 0;
+
+  @override
+  Future<MoviePage> discoverMovies(MovieDiscovery discovery, {int page = 1}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<List<MovieGenre>> getMovieGenres() => throw UnimplementedError();
 
   @override
   Future<MoviePage> getPopularMovies({int page = 1}) async {

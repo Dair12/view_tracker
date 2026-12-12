@@ -37,9 +37,9 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<LibraryEntryRow> entry() =>
-      (db.select(db.libraryEntries)..where((e) => e.movieId.equals(42)))
-          .getSingle();
+  Future<LibraryEntryRow> entry() => (db.select(
+    db.libraryEntries,
+  )..where((e) => e.movieId.equals(42))).getSingle();
   Future<MovieRow> movie() =>
       (db.select(db.movies)..where((m) => m.id.equals(42))).getSingle();
 
@@ -64,14 +64,15 @@ void main() {
 
   test('saving again changes the status but keeps personal fields', () async {
     await repository.saveMovie(summary, LibraryStatus.planToWatch);
-    await (db.update(db.libraryEntries)..where((e) => e.movieId.equals(42)))
-        .write(
-          const LibraryEntriesCompanion(
-            favorite: Value(true),
-            personalRating: Value(9),
-            note: Value('Loved it'),
-          ),
-        );
+    await (db.update(
+      db.libraryEntries,
+    )..where((e) => e.movieId.equals(42))).write(
+      const LibraryEntriesCompanion(
+        favorite: Value(true),
+        personalRating: Value(9),
+        note: Value('Loved it'),
+      ),
+    );
 
     await repository.saveMovie(summary, LibraryStatus.watched);
 
@@ -103,9 +104,9 @@ void main() {
   test('database rejects a personal rating outside 1-10', () async {
     await repository.saveMovie(summary, LibraryStatus.watched);
 
-    final update = (db.update(db.libraryEntries)
-          ..where((e) => e.movieId.equals(42)))
-        .write(const LibraryEntriesCompanion(personalRating: Value(11)));
+    final update =
+        (db.update(db.libraryEntries)..where((e) => e.movieId.equals(42)))
+            .write(const LibraryEntriesCompanion(personalRating: Value(11)));
     await expectLater(update, throwsA(isA<SqliteException>()));
   });
 
@@ -129,5 +130,92 @@ void main() {
     await repository.removeEntry(42);
 
     await expectation;
+  });
+
+  group('watchLibrary', () {
+    Movie movieWith(int id, String title) => Movie(
+      id: id,
+      title: title,
+      overview: '',
+      posterPath: null,
+      releaseDate: null,
+      voteAverage: 6.0,
+    );
+
+    Future<void> setUpdatedAt(int movieId, DateTime time) =>
+        (db.update(db.libraryEntries)..where((e) => e.movieId.equals(movieId)))
+            .write(LibraryEntriesCompanion(updatedAt: Value(time)));
+
+    test('joins entries with movie metadata, newest first', () async {
+      await repository.saveMovie(summary, LibraryStatus.watched);
+      await repository.saveMovie(
+        movieWith(7, 'Older Movie'),
+        LibraryStatus.planToWatch,
+      );
+      await setUpdatedAt(42, DateTime(2026, 3, 2));
+      await setUpdatedAt(7, DateTime(2026, 3, 1));
+
+      final items = await repository.watchLibrary().first;
+
+      expect(items.map((i) => i.movie.id), [42, 7]);
+      final first = items.first;
+      expect(first.movie.title, 'Example Movie');
+      expect(first.movie.posterPath, '/poster.jpg');
+      expect(first.movie.voteAverage, 7.5);
+      expect(first.status, LibraryStatus.watched);
+      expect(first.favorite, isFalse);
+      expect(first.updatedAt, DateTime(2026, 3, 2));
+    });
+
+    test('filters by status', () async {
+      await repository.saveMovie(summary, LibraryStatus.watched);
+      await repository.saveMovie(movieWith(7, 'Later'), LibraryStatus.dropped);
+
+      final dropped = await repository
+          .watchLibrary(status: LibraryStatus.dropped)
+          .first;
+      final planned = await repository
+          .watchLibrary(status: LibraryStatus.planToWatch)
+          .first;
+
+      expect(dropped.map((i) => i.movie.id), [7]);
+      expect(planned, isEmpty);
+    });
+
+    test('a missing TMDB rating becomes 0', () async {
+      await repository.saveMovie(summary, LibraryStatus.watched);
+      await (db.update(db.movies)..where((m) => m.id.equals(42))).write(
+        const MoviesCompanion(voteAverage: Value(null)),
+      );
+
+      final items = await repository.watchLibrary().first;
+      expect(items.single.movie.voteAverage, 0.0);
+    });
+
+    test('emits after save, status change and removal', () async {
+      final watched = repository.watchLibrary(status: LibraryStatus.watched);
+      final expectation = expectLater(
+        watched.map((items) => items.map((i) => i.movie.id).toList()),
+        emitsInOrder([
+          isEmpty,
+          [42],
+          isEmpty, // Moved to Dropped.
+          [42],
+          isEmpty, // Removed; the cached movie row stays.
+        ]),
+      );
+
+      await pumpEventQueue();
+      await repository.saveMovie(summary, LibraryStatus.watched);
+      await pumpEventQueue();
+      await repository.saveMovie(summary, LibraryStatus.dropped);
+      await pumpEventQueue();
+      await repository.saveMovie(summary, LibraryStatus.watched);
+      await pumpEventQueue();
+      await repository.removeEntry(42);
+
+      await expectation;
+      expect(await db.select(db.movies).get(), hasLength(1));
+    });
   });
 }

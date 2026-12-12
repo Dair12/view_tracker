@@ -1,4 +1,6 @@
 import '../models/movie_detail.dart';
+import '../models/movie_discovery.dart';
+import '../models/movie_genre.dart';
 import '../models/movie_page.dart';
 
 /// Source of movie data for the UI layer.
@@ -8,6 +10,12 @@ abstract interface class MovieRepository {
   /// Returns one page of popular movies, including paging info
   /// ([MoviePage.page], [MoviePage.totalPages]) so callers can load more.
   Future<MoviePage> getPopularMovies({int page = 1});
+
+  /// Returns matching movies in the requested order. The bounded popularity
+  /// filter returns all of its results on the first page.
+  Future<MoviePage> discoverMovies(MovieDiscovery discovery, {int page = 1});
+
+  Future<List<MovieGenre>> getMovieGenres();
 
   /// Returns the full record for a TMDB movie ID.
   Future<MovieDetail> getMovieDetails(int movieId);
