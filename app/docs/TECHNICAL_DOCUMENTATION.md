@@ -18,7 +18,7 @@ The current app implements the paginated Popular feed, movie details with librar
 
 | Screen / route | Function and behavior |
 | --- | --- |
-| Home `/home` | Lazy poster grid, popular/trending/now playing categories, pagination, pull-to-refresh and offline indicator. |
+| Home `/home` | Lazy poster grid, popular/trending/now playing categories, pagination, pull-to-refresh and offline indicator. The Filter & sort sheet supports genres, year, popularity, upcoming releases and advanced TMDB filters. |
 | Search `/search` | Title search with 350 ms debounce; year filter and optional genre filtering of loaded results; retain previous results while typing. |
 | Movie details `/movies/:id` | Poster, synopsis, genres, release date, runtime and public rating; add or edit library entry. |
 | Library `/library` | All, Watched, Plan to Watch, Dropped and Favorites; sorting, library statistics and entry removal. |
@@ -86,10 +86,12 @@ All catalog calls use HTTPS and JSON. The app injects the TMDB application read 
 | `/trending/movie/week` | Weekly trending movies; `page`, `language`. |
 | `/movie/now_playing` | Currently released theatrical movies; `page`, `language`, `region`. |
 | `/search/movie` | Title search; `query`, `page`, `language`, `include_adult=false`, `primary_release_year` (optional). |
-| `/discover/movie` | Filtered discovery; `with_genres`, `primary_release_year`, `sort_by`, `page`, `include_adult=false`. |
+| `/discover/movie` | Filtered discovery with genre, release date and year, language, country, ratings, votes, runtime, certification, credits, companies, keywords, release type and streaming availability. Adult titles and videos are opt-in. |
 | `/movie/{movie_id}` | Movie details by TMDB ID; `language`. |
 | `/genre/movie/list` | Genre ID and name mapping; `language`. |
 | `/configuration` | Image base URL and supported poster sizes. |
+
+The upcoming selector uses TMDB's primary release dates and the device's calendar date. Include upcoming leaves the date range open unless the user specifies one. Exclude upcoming accepts releases through today. Upcoming only starts tomorrow and requires a scheduled release date. These bounds intersect any selected primary date range. TMDB Discover has no production-status filter for announced titles without release dates.
 
 ### Request and response example
 
