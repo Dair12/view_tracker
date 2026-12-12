@@ -54,6 +54,7 @@ class _TmdbApi implements TmdbApi {
     bool includeAdult = false,
     String? genres,
     int? releaseYear,
+    Map<String, dynamic> options = const {},
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -63,6 +64,7 @@ class _TmdbApi implements TmdbApi {
       r'with_genres': genres,
       r'primary_release_year': releaseYear,
     };
+    queryParameters.addAll(options);
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
