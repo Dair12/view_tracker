@@ -9,12 +9,35 @@ import 'home_state.dart';
 import '../widgets/movie_list_item.dart';
 import 'widgets/movie_filter_sheet.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _onResume() {
+    final discovery = ref.read(homeDiscoveryProvider);
+    ref.read(homeNotifierProvider(discovery).notifier).refreshIfStale();
+  }
 
   Future<void> _showFilters(
     BuildContext context,
-    WidgetRef ref,
     MovieDiscovery discovery,
   ) async {
     final selection = await showModalBottomSheet<MovieDiscovery>(
@@ -33,11 +56,23 @@ class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final discovery = ref.watch(homeDiscoveryProvider);
     final provider = homeNotifierProvider(discovery);
     final home = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
+    ref.listen(provider, (_, next) {
+      if (next.isLoading || !next.hasValue || !next.hasError) return;
+      if (!TickerMode.valuesOf(context).enabled) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Could not refresh movies.'),
+            action: SnackBarAction(label: 'Retry', onPressed: notifier.refresh),
+          ),
+        );
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -48,13 +83,14 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.tune),
             selectedIcon: const Badge(child: Icon(Icons.tune)),
             isSelected: discovery != MovieDiscovery.defaults,
-            onPressed: () => _showFilters(context, ref, discovery),
+            onPressed: () => _showFilters(context, discovery),
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: home.when(
+          skipError: true,
           data: (state) => state.movies.isEmpty
               ? _MessageView(
                   child: Text(

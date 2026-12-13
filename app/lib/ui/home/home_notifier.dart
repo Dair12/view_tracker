@@ -23,16 +23,28 @@ final movieGenresProvider = FutureProvider<List<MovieGenre>>(
   retry: (_, _) => null,
 );
 
+final homeClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// Loads one Home query, keeping its pagination separate from other queries.
 class HomeNotifier extends AsyncNotifier<HomeState> {
   HomeNotifier(this.discovery);
 
+  static const _freshFor = Duration(hours: 1);
+  static const _retryAfter = Duration(minutes: 1);
+
   final MovieDiscovery discovery;
+  DateTime? _lastFirstPageCompletedAt;
 
   @override
   Future<HomeState> build() async {
-    final first = await _getPage(ref.watch(movieRepositoryProvider), 1);
-    return HomeState.fromFirstPage(first);
+    final requestRef = ref;
+    final now = ref.watch(homeClockProvider);
+    try {
+      final first = await _getPage(ref.watch(movieRepositoryProvider), 1);
+      return HomeState.fromFirstPage(first);
+    } finally {
+      if (requestRef.mounted) _lastFirstPageCompletedAt = now();
+    }
   }
 
   Future<MoviePage> _getPage(MovieRepository repository, int page) =>
@@ -42,12 +54,30 @@ class HomeNotifier extends AsyncNotifier<HomeState> {
 
   /// Reloads the list from page 1 while keeping the current movies on screen.
   Future<void> refresh() async {
-    ref.invalidateSelf();
+    if (!state.isLoading) ref.invalidateSelf();
     try {
       await future;
     } catch (_) {
       // The error is exposed through `state`; the RefreshIndicator only
       // needs to know that loading finished.
+    }
+  }
+
+  /// Rechecks the first page on resume when its results need updating.
+  Future<void> refreshIfStale() async {
+    final current = state;
+    if (current.isLoading ||
+        (!current.hasError && current.value?.isLoadingMore == true)) {
+      return;
+    }
+
+    final lastCompletedAt = _lastFirstPageCompletedAt;
+    if (lastCompletedAt == null) return;
+
+    final retrying = current.hasError || current.value?.cachedAt != null;
+    final age = ref.read(homeClockProvider)().difference(lastCompletedAt);
+    if (age.isNegative || age >= (retrying ? _retryAfter : _freshFor)) {
+      await refresh();
     }
   }
 
@@ -58,6 +88,7 @@ class HomeNotifier extends AsyncNotifier<HomeState> {
   Future<void> loadNextPage() async {
     final current = state.value;
     if (state.isLoading ||
+        state.hasError ||
         current == null ||
         current.isLoadingMore ||
         !current.hasMore) {
