@@ -122,7 +122,7 @@ class _MovieRepository implements MovieRepository {
       throw UnimplementedError();
 }
 
-class _LibraryRepository implements LibraryRepository {
+class _LibraryRepository extends Fake implements LibraryRepository {
   List<String> planned = [];
   LibraryStatus? requestedStatus;
 

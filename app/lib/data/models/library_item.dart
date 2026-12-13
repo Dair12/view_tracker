@@ -8,12 +8,16 @@ class LibraryItem {
     required this.status,
     required this.favorite,
     required this.updatedAt,
+    this.personalRating,
+    this.note,
   });
 
   /// Cached movie metadata.
   final Movie movie;
   final LibraryStatus status;
   final bool favorite;
+  final int? personalRating;
+  final String? note;
 
   /// When the library entry last changed.
   final DateTime updatedAt;

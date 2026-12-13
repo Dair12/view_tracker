@@ -183,7 +183,7 @@ Future<ProviderContainer> _pumpApp(
 
 /// In-memory library that behaves like the database: watchers get the
 /// current status and every change after it.
-class _LibraryRepository implements LibraryRepository {
+class _LibraryRepository extends Fake implements LibraryRepository {
   final saved = <int, LibraryStatus>{};
   final savedMovies = <Movie>[];
   final _changes = StreamController<void>.broadcast();

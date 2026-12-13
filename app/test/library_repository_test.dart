@@ -6,6 +6,7 @@ import 'package:view_tracker/data/models/library_status.dart';
 import 'package:view_tracker/data/models/movie.dart';
 import 'package:view_tracker/data/models/movie_detail.dart';
 import 'package:view_tracker/data/repository/drift_library_repository.dart';
+import 'package:view_tracker/data/repository/library_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -51,6 +52,62 @@ void main() {
     expect(saved.runtime, 111);
     expect(saved.genreJson, '[{"id":18,"name":"Drama"}]');
     expect((await entry()).status, LibraryStatus.planToWatch);
+  });
+
+  test(
+    'saveEntry creates, edits and clears optional personal fields',
+    () async {
+      expect(await repository.getEntry(summary.id), isNull);
+      await repository.saveEntry(
+        detail,
+        LibraryStatus.watched,
+        favorite: true,
+        personalRating: 9,
+        note: 'Watch again',
+      );
+
+      final saved = (await repository.getEntry(summary.id))!;
+      expect(saved.movie.title, summary.title);
+      expect(saved.status, LibraryStatus.watched);
+      expect(saved.favorite, isTrue);
+      expect(saved.personalRating, 9);
+      expect(saved.note, 'Watch again');
+
+      await repository.saveEntry(
+        saved.movie,
+        LibraryStatus.planToWatch,
+        favorite: false,
+      );
+      final edited = (await repository.watchLibrary().first).single;
+      expect(edited.status, LibraryStatus.planToWatch);
+      expect(edited.favorite, isFalse);
+      expect(edited.personalRating, isNull);
+      expect(edited.note, isNull);
+      expect((await movie()).runtime, 111);
+    },
+  );
+
+  test('An invalid edit leaves the saved entry intact', () async {
+    await repository.saveMovie(summary, LibraryStatus.watched);
+
+    for (final (rating, note) in [(11, null), (7, 'x' * 501)]) {
+      await expectLater(
+        repository.saveEntry(
+          summary,
+          LibraryStatus.dropped,
+          favorite: true,
+          personalRating: rating,
+          note: note,
+        ),
+        throwsA(isA<LibraryRepositoryException>()),
+      );
+    }
+
+    final saved = (await repository.getEntry(summary.id))!;
+    expect(saved.status, LibraryStatus.watched);
+    expect(saved.favorite, isFalse);
+    expect(saved.personalRating, isNull);
+    expect(saved.note, isNull);
   });
 
   test('status is stored as the documented text value', () async {
