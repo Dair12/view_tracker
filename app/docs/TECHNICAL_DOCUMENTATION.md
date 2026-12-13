@@ -68,6 +68,8 @@ flowchart TD
 
 Initialize and dispose controllers correctly. Use `AppLifecycleListener` to refresh stale catalog data on resume without duplicating requests. Retain category, search query, scroll state and edit form draft. Use reactive Drift streams for Home and Library. Riverpod providers inject repositories and data sources.
 
+On resume, Home refreshes the active query from page one if its last successful online load was at least an hour ago. Cached results and failed loads can retry on a later resume after one minute. The resume refresh skips active requests and keeps the current list visible during loading and on failure.
+
 ### UI states and error handling
 
 Every asynchronous screen exposes loading, data, empty and error states with retry. Preserve cached data during refresh and display a non-blocking error when a cached list is available. Import and export expose progress, success, cancellation and actionable errors. `ThemeData` and `ColorScheme.fromSeed` provide consistent light and dark themes.
