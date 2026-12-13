@@ -7,14 +7,30 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing key, kept out of Git: android/key.properties points to a
-// keystore outside the repository. Without it (e.g. on a fresh clone) the
-// release build is signed with the debug key so it still builds.
+// Release signing uses the existing upload key outside the repository.
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
+}
+
+fun verifyReleaseSigning() {
+    check(keystorePropertiesFile.isFile) {
+        "Release signing requires android/key.properties and the configured upload keystore."
+    }
+    val requiredKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    check(requiredKeys.all { !keystoreProperties.getProperty(it).isNullOrBlank() }) {
+        "Complete all four release signing entries in android/key.properties."
+    }
+    val storePath = requireNotNull(keystoreProperties.getProperty("storeFile"))
+    check(file(storePath).isFile) { "The configured release/upload keystore is unavailable." }
+}
+
+if (gradle.startParameter.taskNames.any { task ->
+        task.substringAfterLast(':') in setOf("assembleRelease", "bundleRelease", "packageRelease")
+    }) {
+    verifyReleaseSigning()
 }
 
 android {
@@ -49,7 +65,7 @@ android {
             if (keystorePropertiesFile.exists()) {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storeFile = keystoreProperties.getProperty("storeFile")?.takeIf { it.isNotBlank() }?.let { file(it) }
                 storePassword = keystoreProperties.getProperty("storePassword")
             }
         }
@@ -57,13 +73,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig =
-                if (keystorePropertiesFile.exists()) {
-                    signingConfigs.getByName("release")
-                } else {
-                    logger.warn("android/key.properties not found: signing release with the debug key.")
-                    signingConfigs.getByName("debug")
-                }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
@@ -80,4 +90,10 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project && it.name == "preReleaseBuild" }) {
+        verifyReleaseSigning()
+    }
 }
