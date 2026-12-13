@@ -25,6 +25,11 @@ abstract interface class MovieRepository {
   Future<MovieDetail> getMovieDetails(int movieId);
 }
 
+/// A local Popular feed read that can complete while the API refreshes.
+abstract interface class PopularFeedCache {
+  Future<MoviePage?> readCachedPopularPage(int page);
+}
+
 /// Error thrown by a [MovieRepository], with a message that is safe to
 /// show to the user.
 class MovieRepositoryException implements Exception {

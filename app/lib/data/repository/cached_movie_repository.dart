@@ -16,7 +16,7 @@ import 'movie_repository.dart';
 /// shows what is stored on the device. When TMDB cannot be reached, the
 /// saved page is returned instead, with [MoviePage.cachedAt] set.
 /// Filtered queries, genres and details go straight to [_remote].
-class CachedMovieRepository implements MovieRepository {
+class CachedMovieRepository implements MovieRepository, PopularFeedCache {
   CachedMovieRepository(this._remote, this._db, {DateTime Function()? clock})
     : _now = clock ?? DateTime.now;
 
@@ -32,7 +32,7 @@ class CachedMovieRepository implements MovieRepository {
     try {
       remote = await _remote.getPopularMovies(page: page);
     } on MovieRepositoryException {
-      final cached = await _readCachedPage(page);
+      final cached = await readCachedPopularPage(page);
       if (cached == null) rethrow;
       return cached;
     }
@@ -88,7 +88,8 @@ class CachedMovieRepository implements MovieRepository {
   }
 
   /// The saved [page], or `null` when it was never saved or cannot be read.
-  Future<MoviePage?> _readCachedPage(int page) async {
+  @override
+  Future<MoviePage?> readCachedPopularPage(int page) async {
     try {
       final rows = await _pageQuery(page).get();
       if (rows.isEmpty) return null;

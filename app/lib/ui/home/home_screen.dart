@@ -62,6 +62,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final discovery = ref.watch(homeDiscoveryProvider);
     final provider = homeNotifierProvider(discovery);
     final home = ref.watch(provider);
+    final preview =
+        discovery == MovieDiscovery.defaults && home.isLoading && !home.hasValue
+        ? ref.watch(cachedPopularPreviewProvider).value
+        : null;
     final notifier = ref.read(provider.notifier);
     ref.listen(provider, (_, next) {
       if (next.isLoading || !next.hasValue || !next.hasError) return;
@@ -116,7 +120,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   : 'Something went wrong. Please try again.',
               onRetry: () => ref.invalidate(provider),
             ),
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => preview == null
+                ? const Center(child: CircularProgressIndicator())
+                : _MovieList(
+                    key: ValueKey(discovery),
+                    state: preview,
+                    refreshingCache: true,
+                    onLoadMore: notifier.loadNextPage,
+                    selectedId: selectedId,
+                    onOpen: onOpen,
+                  ),
           ),
         ),
       ),
@@ -130,6 +143,7 @@ class _MovieList extends StatelessWidget {
     required this.state,
     required this.onLoadMore,
     required this.selectedId,
+    this.refreshingCache = false,
     required this.onOpen,
   });
 
@@ -139,6 +153,7 @@ class _MovieList extends StatelessWidget {
   final HomeState state;
   final VoidCallback onLoadMore;
   final int? selectedId;
+  final bool refreshingCache;
   final ValueChanged<Movie> onOpen;
 
   /// Handles both real scrolling ([ScrollUpdateNotification]) and layout
@@ -170,7 +185,7 @@ class _MovieList extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 8),
         // One extra row at the bottom for the loading / error / end footer.
-        itemCount: movies.length + 1,
+        itemCount: movies.length + (refreshingCache ? 0 : 1),
         itemBuilder: (context, index) {
           if (index == movies.length) {
             return _ListFooter(state: state, onRetry: onLoadMore);
@@ -187,10 +202,14 @@ class _MovieList extends StatelessWidget {
       ),
     );
 
-    if (cachedAt == null) return list;
     return Column(
       children: [
-        _OfflineNotice(cachedAt: cachedAt),
+        if (refreshingCache)
+          const LinearProgressIndicator(
+            semanticsLabel: 'Refreshing saved movies',
+          )
+        else if (cachedAt != null)
+          _OfflineNotice(cachedAt: cachedAt),
         Expanded(child: list),
       ],
     );
