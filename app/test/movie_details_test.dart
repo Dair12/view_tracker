@@ -217,6 +217,10 @@ class _LibraryRepository implements LibraryRepository {
 }
 
 class _MovieRepository implements MovieRepository {
+  @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      throw UnimplementedError();
+
   _MovieRepository(this.getDetails);
 
   Future<MovieDetail> Function() getDetails;

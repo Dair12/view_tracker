@@ -144,6 +144,10 @@ void main() {
 
 class _MovieRepository implements MovieRepository {
   @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      throw UnimplementedError();
+
+  @override
   Future<MoviePage> getPopularMovies({int page = 1}) async => MoviePage(
     page: 1,
     totalPages: 1,

@@ -12,7 +12,7 @@ ViewTracker is a Flutter mobile application for discovering movies, managing a p
 
 Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
 
-The current app implements the paginated Popular feed with an offline cache, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, search, favorites, library sorting and statistics, entry editing, settings and backup flows below describe the target architecture.
+The current app implements the paginated Popular feed with an offline cache, title search, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, favorites, library sorting and statistics, entry editing, settings and backup flows below describe the target architecture.
 
 ## Screens and user flows
 
@@ -30,7 +30,9 @@ The current app implements the paginated Popular feed with an offline cache, mov
 
 Use `go_router` with `StatefulShellRoute.indexedStack` and Material 3 `NavigationBar` for Home, Search, Library and Settings. Details and edit routes receive a numeric movie ID. Preserve tab back stacks, scroll position and form state on rotation. Use Hero poster transitions, `AnimatedSwitcher` for status changes, semantic labels, 48 dp touch targets and text scaling.
 
-The current router has a `StatefulShellRoute` with three tabs, Home `/home`, Library `/library` and Settings `/settings`, and a `NavigationBar`. Add Search as a new branch when it exists. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
+The current router has a `StatefulShellRoute` with four tabs, Home `/home`, Search `/search`, Library `/library` and Settings `/settings`, and a `NavigationBar`. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
+
+Search sends the typed title to `SearchNotifier`, which waits 350 ms after the last keystroke before it calls `MovieRepository.searchMovies` (`/search/movie`). While a new search waits or loads, the previous results stay on screen under a thin progress bar. Each request has a number, and a response for text the user has already changed is ignored, so a slow early response cannot replace newer results. Clearing the field cancels the pending search. Search needs a connection: results are not cached, and a failed search shows Retry. The year and genre filters are not implemented yet.
 
 The Library page shows saved movies, most recently updated first, with filter chips for All, Watched, Plan to Watch and Dropped. It reads `LibraryRepository.watchLibrary`, so a status change on details appears as soon as the user returns. The selected chip survives tab switches. Favorites, sorting, statistics and removal from the list are not implemented yet.
 

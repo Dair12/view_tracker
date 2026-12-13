@@ -134,4 +134,8 @@ class CachedMovieRepository implements MovieRepository {
   @override
   Future<MovieDetail> getMovieDetails(int movieId) =>
       _remote.getMovieDetails(movieId);
+
+  @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      _remote.searchMovies(query, page: page);
 }

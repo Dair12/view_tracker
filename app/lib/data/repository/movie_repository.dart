@@ -15,6 +15,10 @@ abstract interface class MovieRepository {
   /// filter returns all of its results on the first page.
   Future<MoviePage> discoverMovies(MovieDiscovery discovery, {int page = 1});
 
+  /// Returns movies whose title matches [query]. Results are not cached:
+  /// search needs a connection.
+  Future<MoviePage> searchMovies(String query, {int page = 1});
+
   Future<List<MovieGenre>> getMovieGenres();
 
   /// Returns the full record for a TMDB movie ID.
