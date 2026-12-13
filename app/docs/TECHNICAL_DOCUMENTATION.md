@@ -12,7 +12,7 @@ ViewTracker is a Flutter mobile application for discovering movies, managing a p
 
 Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
 
-The current app implements the paginated Popular feed, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, search, favorites, library sorting and statistics, entry editing, persistent catalog cache, settings and backup flows below describe the target architecture.
+The current app implements the paginated Popular feed with an offline cache, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, search, favorites, library sorting and statistics, entry editing, settings and backup flows below describe the target architecture.
 
 ## Screens and user flows
 
@@ -30,7 +30,7 @@ The current app implements the paginated Popular feed, movie details with librar
 
 Use `go_router` with `StatefulShellRoute.indexedStack` and Material 3 `NavigationBar` for Home, Search, Library and Settings. Details and edit routes receive a numeric movie ID. Preserve tab back stacks, scroll position and form state on rotation. Use Hero poster transitions, `AnimatedSwitcher` for status changes, semantic labels, 48 dp touch targets and text scaling.
 
-The current router has a `StatefulShellRoute` with two tabs, Home `/home` and Library `/library`, and a `NavigationBar`. Add Search and Settings as new branches when they exist. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
+The current router has a `StatefulShellRoute` with three tabs, Home `/home`, Library `/library` and Settings `/settings`, and a `NavigationBar`. Add Search as a new branch when it exists. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
 
 The Library page shows saved movies, most recently updated first, with filter chips for All, Watched, Plan to Watch and Dropped. It reads `LibraryRepository.watchLibrary`, so a status change on details appears as soon as the user returns. The selected chip survives tab switches. Favorites, sorting, statistics and removal from the list are not implemented yet.
 
@@ -153,9 +153,13 @@ Use Drift with SQLite as the source of truth for the personal library and cached
 
 Read cached feed pages from Drift immediately. Fetch TMDB catalog on refresh, then transactionally upsert movie summaries and replace relevant feed ordering. Do not overwrite richer cached detail fields with absent summary fields. Index library status and feed `movie_id`. After an initial successful fetch, cached pages and saved titles remain accessible in airplane mode; uncached titles need internet. Local edits and backup/restore require no network.
 
+Implemented for the Popular feed by `CachedMovieRepository` (`lib/data/repository/cached_movie_repository.dart`), which wraps `TmdbMovieRepository`. Each Popular page is fetched from TMDB, written into `movies` and `feed_items` (category `popular`) in one transaction, and read back from Drift, so Home shows what is stored on the device. Loading page 1 starts a new feed and drops later pages saved from an older ranking. When TMDB cannot be reached, the saved page is returned with `MoviePage.cachedAt` set; Home then shows an "Offline. Showing movies saved …" notice above the list, and pull-to-refresh tries TMDB again. Offline, only saved pages can be scrolled to. Filtered Discover queries, genres and details are not cached.
+
 ### Preferences and migration
 
 Use `shared_preferences` for `theme_mode`, `background_refresh_enabled` and `notifications_enabled`; track last catalog refresh times separately. Test Drift schema migrations to preserve existing entries. Export portable preferences in JSON; apply them after a successful restore. Device permissions and temporary cache state remain device-specific. There is no automatic cross-device synchronization; exported backups are the recovery mechanism.
+
+Implemented: `background_refresh_enabled` (see Background refresh and notifications) and `theme_mode` (`system`, `light` or `dark`; default `system`). Settings shows the three choices; the theme changes at once and survives restarts. `main()` loads `SharedPreferences` before the first frame and provides it through `sharedPreferencesProvider`, so a saved dark theme never flashes light on launch. `SettingsRepository` (`lib/data/repository/settings_repository.dart`, implemented by `SharedPrefsSettingsRepository`) is the only code that touches the stored value, and `ThemePreferenceNotifier` (`lib/ui/settings/theme_notifier.dart`) holds the current choice. If saving fails, the chosen theme still applies until the app closes, and Settings shows an error.
 
 ## Data export and import
 
@@ -218,9 +222,23 @@ Restore movie snapshots first, then upsert library entries in a single Drift tra
 
 Register a top-level Workmanager `callbackDispatcher`. Initialize the local database, Dio client and repositories in the background isolate. Schedule a unique periodic catalog refresh, for example every six hours with network connectivity, and write refreshed data into Drift. Android schedules execution opportunistically. Cancel the task in Settings and refresh on foreground resume when stale. Request Android 13+ `POST_NOTIFICATIONS` permission after opt-in; optionally notify when new releases are cached. Database updates continue if notifications are denied.
 
+Implemented as a daily refresh with a Plan to Watch reminder:
+
+| Part | File | Behavior |
+| --- | --- | --- |
+| Entry point | `lib/background/background_sync.dart` | Top-level `callbackDispatcher` (`@pragma('vm:entry-point')`). Builds its own `ProviderContainer`, so the task uses the same repositories, Drift database and Dio client as the app. Returns `false` on failure so WorkManager retries with exponential backoff. |
+| Task logic | `lib/background/daily_sync.dart` | `runDailySync` refreshes Popular page 1 through `CachedMovieRepository` (saved in Drift), reads Plan to Watch from `LibraryRepository` and shows "You have N movies to watch" when the list is not empty. The result is a sealed `DailySyncResult` (`DailySyncDone` or `DailySyncFailed`). A page from the offline cache counts as a failure. |
+| Scheduling | `lib/background/background_scheduler.dart` | `WorkmanagerScheduler`: a unique periodic task every 24 hours with the constraints *network connected* and *battery not low*; "Run now" registers a one-off task. |
+| Notifications | `lib/data/notifications/notification_service.dart` | `LocalNotificationService` wraps `flutter_local_notifications` (channel `plan_to_watch`) and requests the permission. |
+| Settings | `lib/ui/settings/background_sync_notifier.dart`, `settings_screen.dart` | The "Daily refresh and reminders" switch (saved as `background_refresh_enabled`, off by default) asks for the notification permission, then schedules the task; turning it off cancels it. "Run now" is enabled while the switch is on. |
+
+The database opens with `DriftNativeOptions(shareAcrossIsolates: true)`, so the app and the background task share one connection. Android setup: `POST_NOTIFICATIONS` in `AndroidManifest.xml`; core library desugaring and `compileSdk` 37 in `android/app/build.gradle.kts`, both required by `flutter_local_notifications`.
+
+To demo it: save a movie as Plan to Watch, turn on Settings → Daily refresh and reminders, allow notifications, then tap Run now. The reminder appears within seconds, and Home shows the refreshed Popular list.
+
 ### Source structure
 
-The current implementation is under `lib/data/{api,local,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/data/local/app_database.dart` defines the Drift `movies` and `library_entries` tables (schema version 1), and `lib/data/repository/drift_library_repository.dart` implements saving, removing and watching a movie's library status. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens; the details screen lets the user set Watched, Plan to Watch or Dropped. `lib/ui/widgets/` holds the shared movie poster.
+The current implementation is under `lib/data/{api,local,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/data/local/app_database.dart` defines the Drift `movies`, `library_entries` and `feed_items` tables (schema version 2; the v1 → v2 migration creates `feed_items`). `lib/data/repository/drift_library_repository.dart` implements saving, removing and watching a movie's library status, and `lib/data/repository/cached_movie_repository.dart` caches the Popular feed. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens; the details screen lets the user set Watched, Plan to Watch or Dropped. `lib/ui/widgets/` holds the shared movie poster.
 
 The target structure covers the remaining features.
 
@@ -252,7 +270,14 @@ flutter analyze
 flutter test
 ```
 
-Run `dart run build_runner build` from `app/` after changing the Retrofit or JSON model definitions or the Drift tables. When a Drift table changes, also raise `schemaVersion` and add an `onUpgrade` migration step. When integration tests are available, run `flutter test integration_test` from `app/`.
+Run `dart run build_runner build` from `app/` after changing the Retrofit or JSON model definitions or the Drift tables. When a Drift table changes, also raise `schemaVersion`, add an `onUpgrade` migration step, and save the new schema for the migration tests:
+
+```bash
+dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/
+dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
+```
+
+`test/database_migration_test.dart` upgrades every saved schema to the current one, checks that the result matches, and checks that saved library entries survive. When integration tests are available, run `flutter test integration_test` from `app/`.
 
 Keep real credentials out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings and follow TMDB attribution terms.
 

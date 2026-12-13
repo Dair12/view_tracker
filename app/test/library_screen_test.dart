@@ -14,6 +14,9 @@ import 'package:view_tracker/data/repository/library_repository.dart';
 import 'package:view_tracker/data/repository/movie_repository.dart';
 import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
+
+import 'fakes/fake_settings_repository.dart';
+
 import 'package:view_tracker/ui/app_router.dart';
 import 'package:view_tracker/ui/widgets/movie_list_item.dart';
 
@@ -158,6 +161,7 @@ Future<ProviderContainer> _pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
         movieRepositoryProvider.overrideWithValue(_MovieRepository()),
         libraryRepositoryProvider.overrideWithValue(library),
       ],

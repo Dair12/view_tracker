@@ -12,6 +12,7 @@ class MoviePage {
     required this.results,
     required this.totalPages,
     required this.totalResults,
+    this.cachedAt,
   });
 
   factory MoviePage.fromJson(Map<String, dynamic> json) =>
@@ -21,6 +22,11 @@ class MoviePage {
   final List<Movie> results;
   final int totalPages;
   final int totalResults;
+
+  /// When the page was saved on the device. Set only when TMDB could not be
+  /// reached and this page comes from the offline cache.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final DateTime? cachedAt;
 
   Map<String, dynamic> toJson() => _$MoviePageToJson(this);
 }

@@ -12,6 +12,9 @@ import 'package:view_tracker/data/models/movie_page.dart';
 import 'package:view_tracker/data/repository/movie_repository.dart';
 import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
+
+import 'fakes/fake_settings_repository.dart';
+
 import 'package:view_tracker/ui/home/home_notifier.dart';
 
 void main() {
@@ -53,7 +56,12 @@ void main() {
     final repository = _DiscoveryRepository(paginated: false);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [movieRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          movieRepositoryProvider.overrideWithValue(repository),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+        ],
         child: const ViewTrackerApp(),
       ),
     );

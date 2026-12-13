@@ -112,7 +112,8 @@ class _MovieList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final movies = state.movies;
-    return NotificationListener<Notification>(
+    final cachedAt = state.cachedAt;
+    final list = NotificationListener<Notification>(
       onNotification: _onNotification,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -135,6 +136,56 @@ class _MovieList extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+
+    if (cachedAt == null) return list;
+    return Column(
+      children: [
+        _OfflineNotice(cachedAt: cachedAt),
+        Expanded(child: list),
+      ],
+    );
+  }
+}
+
+/// Tells the user that TMDB could not be reached and the list comes from
+/// the copy saved on the device. Pull to refresh to try again.
+class _OfflineNotice extends StatelessWidget {
+  const _OfflineNotice({required this.cachedAt});
+
+  final DateTime cachedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final localizations = MaterialLocalizations.of(context);
+    final savedAt =
+        '${localizations.formatMediumDate(cachedAt)}, '
+        '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(cachedAt))}';
+
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        color: colors.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(Icons.cloud_off, color: colors.onSecondaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Offline. Showing movies saved $savedAt.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

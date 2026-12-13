@@ -1,12 +1,9 @@
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 
 import '../local/app_database.dart';
 import '../models/library_item.dart';
 import '../models/library_status.dart';
 import '../models/movie.dart';
-import '../models/movie_detail.dart';
 import 'library_repository.dart';
 
 /// [LibraryRepository] backed by the local Drift (SQLite) database.
@@ -40,15 +37,7 @@ class DriftLibraryRepository implements LibraryRepository {
 
   static LibraryItem _toItem(LibraryEntryRow entry, MovieRow movie) {
     return LibraryItem(
-      movie: Movie(
-        id: movie.id,
-        title: movie.title,
-        overview: movie.overview,
-        posterPath: movie.posterPath,
-        releaseDate: movie.releaseDate,
-        // Same default as the TMDB JSON parser.
-        voteAverage: movie.voteAverage ?? 0.0,
-      ),
+      movie: movie.toMovie(),
       status: entry.status,
       favorite: entry.favorite,
       updatedAt: entry.updatedAt,
@@ -67,7 +56,7 @@ class DriftLibraryRepository implements LibraryRepository {
     final now = DateTime.now();
     try {
       await _db.transaction(() async {
-        await _upsertMovie(movie, now);
+        await _db.upsertMovie(movie, now);
         await _db
             .into(_db.libraryEntries)
             .insert(
@@ -103,30 +92,5 @@ class DriftLibraryRepository implements LibraryRepository {
         'Could not remove the movie. Please try again.',
       );
     }
-  }
-
-  /// Inserts or refreshes the cached movie. A plain [Movie] summary does not
-  /// erase runtime or genres saved earlier from a [MovieDetail].
-  Future<void> _upsertMovie(Movie movie, DateTime now) {
-    final detail = movie is MovieDetail ? movie : null;
-    final runtime = detail == null
-        ? const Value<int?>.absent()
-        : Value(detail.runtime);
-    final genreJson = detail == null
-        ? const Value<String>.absent()
-        : Value(jsonEncode([for (final g in detail.genres) g.toJson()]));
-
-    final row = MoviesCompanion(
-      id: Value(movie.id),
-      title: Value(movie.title),
-      overview: Value(movie.overview),
-      posterPath: Value(movie.posterPath),
-      releaseDate: Value(movie.releaseDate),
-      voteAverage: Value(movie.voteAverage),
-      runtime: runtime,
-      genreJson: genreJson,
-      fetchedAt: Value(now),
-    );
-    return _db.into(_db.movies).insert(row, onConflict: DoUpdate((_) => row));
   }
 }

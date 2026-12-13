@@ -974,16 +974,394 @@ class LibraryEntriesCompanion extends UpdateCompanion<LibraryEntryRow> {
   }
 }
 
+class $FeedItemsTable extends FeedItems
+    with TableInfo<$FeedItemsTable, FeedItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FeedItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pageMeta = const VerificationMeta('page');
+  @override
+  late final GeneratedColumn<int> page = GeneratedColumn<int>(
+    'page',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _movieIdMeta = const VerificationMeta(
+    'movieId',
+  );
+  @override
+  late final GeneratedColumn<int> movieId = GeneratedColumn<int>(
+    'movie_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES movies (id)',
+    ),
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    category,
+    page,
+    position,
+    movieId,
+    fetchedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'feed_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FeedItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('page')) {
+      context.handle(
+        _pageMeta,
+        page.isAcceptableOrUnknown(data['page']!, _pageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('movie_id')) {
+      context.handle(
+        _movieIdMeta,
+        movieId.isAcceptableOrUnknown(data['movie_id']!, _movieIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_movieIdMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {category, page, position};
+  @override
+  FeedItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeedItemRow(
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      page: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      movieId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}movie_id'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FeedItemsTable createAlias(String alias) {
+    return $FeedItemsTable(attachedDatabase, alias);
+  }
+}
+
+class FeedItemRow extends DataClass implements Insertable<FeedItemRow> {
+  /// Feed name, e.g. `popular`.
+  final String category;
+
+  /// TMDB page number, starting at 1.
+  final int page;
+
+  /// Position within the page, starting at 0.
+  final int position;
+  final int movieId;
+  final DateTime fetchedAt;
+  const FeedItemRow({
+    required this.category,
+    required this.page,
+    required this.position,
+    required this.movieId,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['category'] = Variable<String>(category);
+    map['page'] = Variable<int>(page);
+    map['position'] = Variable<int>(position);
+    map['movie_id'] = Variable<int>(movieId);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  FeedItemsCompanion toCompanion(bool nullToAbsent) {
+    return FeedItemsCompanion(
+      category: Value(category),
+      page: Value(page),
+      position: Value(position),
+      movieId: Value(movieId),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory FeedItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeedItemRow(
+      category: serializer.fromJson<String>(json['category']),
+      page: serializer.fromJson<int>(json['page']),
+      position: serializer.fromJson<int>(json['position']),
+      movieId: serializer.fromJson<int>(json['movieId']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'category': serializer.toJson<String>(category),
+      'page': serializer.toJson<int>(page),
+      'position': serializer.toJson<int>(position),
+      'movieId': serializer.toJson<int>(movieId),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  FeedItemRow copyWith({
+    String? category,
+    int? page,
+    int? position,
+    int? movieId,
+    DateTime? fetchedAt,
+  }) => FeedItemRow(
+    category: category ?? this.category,
+    page: page ?? this.page,
+    position: position ?? this.position,
+    movieId: movieId ?? this.movieId,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  FeedItemRow copyWithCompanion(FeedItemsCompanion data) {
+    return FeedItemRow(
+      category: data.category.present ? data.category.value : this.category,
+      page: data.page.present ? data.page.value : this.page,
+      position: data.position.present ? data.position.value : this.position,
+      movieId: data.movieId.present ? data.movieId.value : this.movieId,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedItemRow(')
+          ..write('category: $category, ')
+          ..write('page: $page, ')
+          ..write('position: $position, ')
+          ..write('movieId: $movieId, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(category, page, position, movieId, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeedItemRow &&
+          other.category == this.category &&
+          other.page == this.page &&
+          other.position == this.position &&
+          other.movieId == this.movieId &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class FeedItemsCompanion extends UpdateCompanion<FeedItemRow> {
+  final Value<String> category;
+  final Value<int> page;
+  final Value<int> position;
+  final Value<int> movieId;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const FeedItemsCompanion({
+    this.category = const Value.absent(),
+    this.page = const Value.absent(),
+    this.position = const Value.absent(),
+    this.movieId = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FeedItemsCompanion.insert({
+    required String category,
+    required int page,
+    required int position,
+    required int movieId,
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : category = Value(category),
+       page = Value(page),
+       position = Value(position),
+       movieId = Value(movieId),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<FeedItemRow> custom({
+    Expression<String>? category,
+    Expression<int>? page,
+    Expression<int>? position,
+    Expression<int>? movieId,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (category != null) 'category': category,
+      if (page != null) 'page': page,
+      if (position != null) 'position': position,
+      if (movieId != null) 'movie_id': movieId,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FeedItemsCompanion copyWith({
+    Value<String>? category,
+    Value<int>? page,
+    Value<int>? position,
+    Value<int>? movieId,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return FeedItemsCompanion(
+      category: category ?? this.category,
+      page: page ?? this.page,
+      position: position ?? this.position,
+      movieId: movieId ?? this.movieId,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (page.present) {
+      map['page'] = Variable<int>(page.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (movieId.present) {
+      map['movie_id'] = Variable<int>(movieId.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedItemsCompanion(')
+          ..write('category: $category, ')
+          ..write('page: $page, ')
+          ..write('position: $position, ')
+          ..write('movieId: $movieId, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $MoviesTable movies = $MoviesTable(this);
   late final $LibraryEntriesTable libraryEntries = $LibraryEntriesTable(this);
+  late final $FeedItemsTable feedItems = $FeedItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [movies, libraryEntries];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    movies,
+    libraryEntries,
+    feedItems,
+  ];
 }
 
 typedef $$MoviesTableCreateCompanionBuilder = MoviesCompanion Function({
@@ -1026,6 +1404,24 @@ final class $$MoviesTableReferences
     ).filter((f) => f.movieId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_libraryEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FeedItemsTable, List<FeedItemRow>>
+  _feedItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.feedItems,
+    aliasName: 'movies__id__feed_items__movie_id',
+  );
+
+  $$FeedItemsTableProcessedTableManager get feedItemsRefs {
+    final manager = $$FeedItemsTableTableManager(
+      $_db,
+      $_db.feedItems,
+    ).filter((f) => f.movieId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_feedItemsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1102,6 +1498,31 @@ class $$MoviesTableFilterComposer
           }) => $$LibraryEntriesTableFilterComposer(
             $db: $db,
             $table: $db.libraryEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> feedItemsRefs(
+    Expression<bool> Function($$FeedItemsTableFilterComposer f) f,
+  ) {
+    final $$FeedItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.feedItems,
+      getReferencedColumn: (t) => t.movieId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.feedItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1233,6 +1654,31 @@ class $$MoviesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> feedItemsRefs<T extends Object>(
+    Expression<T> Function($$FeedItemsTableAnnotationComposer a) f,
+  ) {
+    final $$FeedItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.feedItems,
+      getReferencedColumn: (t) => t.movieId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.feedItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MoviesTableTableManager
@@ -1248,7 +1694,7 @@ class $$MoviesTableTableManager
           $$MoviesTableUpdateCompanionBuilder,
           (MovieRow, $$MoviesTableReferences),
           MovieRow,
-          PrefetchHooks Function({bool libraryEntriesRefs})
+          PrefetchHooks Function({bool libraryEntriesRefs, bool feedItemsRefs})
         > {
   $$MoviesTableTableManager(_$AppDatabase db, $MoviesTable table)
     : super(
@@ -1313,38 +1759,61 @@ class $$MoviesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({libraryEntriesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (libraryEntriesRefs) db.libraryEntries,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (libraryEntriesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      MovieRow,
-                      $MoviesTable,
-                      LibraryEntryRow,
-                      $LibraryEntriesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MoviesTableReferences
-                          ._libraryEntriesRefsTable(db),
-                      managerFromTypedResult: (p0) => $$MoviesTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).libraryEntriesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'movie_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({libraryEntriesRefs = false, feedItemsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (libraryEntriesRefs) db.libraryEntries,
+                    if (feedItemsRefs) db.feedItems,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (libraryEntriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MovieRow,
+                          $MoviesTable,
+                          LibraryEntryRow,
+                          $LibraryEntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MoviesTableReferences
+                              ._libraryEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MoviesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).libraryEntriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'movie_id',
+                          typedResults: items,
+                        ),
+                      if (feedItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MovieRow,
+                          $MoviesTable,
+                          FeedItemRow,
+                          $FeedItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MoviesTableReferences
+                              ._feedItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MoviesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).feedItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'movie_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -1361,7 +1830,7 @@ typedef $$MoviesTableProcessedTableManager =
       $$MoviesTableUpdateCompanionBuilder,
       (MovieRow, $$MoviesTableReferences),
       MovieRow,
-      PrefetchHooks Function({bool libraryEntriesRefs})
+      PrefetchHooks Function({bool libraryEntriesRefs, bool feedItemsRefs})
     >;
 typedef $$LibraryEntriesTableCreateCompanionBuilder =
     LibraryEntriesCompanion Function({
@@ -1701,6 +2170,319 @@ typedef $$LibraryEntriesTableProcessedTableManager =
       LibraryEntryRow,
       PrefetchHooks Function({bool movieId})
     >;
+typedef $$FeedItemsTableCreateCompanionBuilder = FeedItemsCompanion Function({
+  required String category,
+  required int page,
+  required int position,
+  required int movieId,
+  required DateTime fetchedAt,
+  Value<int> rowid,
+});
+typedef $$FeedItemsTableUpdateCompanionBuilder = FeedItemsCompanion Function({
+  Value<String> category,
+  Value<int> page,
+  Value<int> position,
+  Value<int> movieId,
+  Value<DateTime> fetchedAt,
+  Value<int> rowid,
+});
+
+final class $$FeedItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $FeedItemsTable, FeedItemRow> {
+  $$FeedItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MoviesTable _movieIdTable(_$AppDatabase db) =>
+      db.movies.createAlias('feed_items__movie_id__movies__id');
+
+  $$MoviesTableProcessedTableManager get movieId {
+    final $_column = $_itemColumn<int>('movie_id')!;
+
+    final manager = $$MoviesTableTableManager(
+      $_db,
+      $_db.movies,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_movieIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FeedItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $FeedItemsTable> {
+  $$FeedItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MoviesTableFilterComposer get movieId {
+    final $$MoviesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.movieId,
+      referencedTable: $db.movies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoviesTableFilterComposer(
+            $db: $db,
+            $table: $db.movies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FeedItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FeedItemsTable> {
+  $$FeedItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MoviesTableOrderingComposer get movieId {
+    final $$MoviesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.movieId,
+      referencedTable: $db.movies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoviesTableOrderingComposer(
+            $db: $db,
+            $table: $db.movies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FeedItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FeedItemsTable> {
+  $$FeedItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get page =>
+      $composableBuilder(column: $table.page, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  $$MoviesTableAnnotationComposer get movieId {
+    final $$MoviesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.movieId,
+      referencedTable: $db.movies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoviesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FeedItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FeedItemsTable,
+          FeedItemRow,
+          $$FeedItemsTableFilterComposer,
+          $$FeedItemsTableOrderingComposer,
+          $$FeedItemsTableAnnotationComposer,
+          $$FeedItemsTableCreateCompanionBuilder,
+          $$FeedItemsTableUpdateCompanionBuilder,
+          (FeedItemRow, $$FeedItemsTableReferences),
+          FeedItemRow,
+          PrefetchHooks Function({bool movieId})
+        > {
+  $$FeedItemsTableTableManager(_$AppDatabase db, $FeedItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FeedItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FeedItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FeedItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> category = const Value.absent(),
+                Value<int> page = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> movieId = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FeedItemsCompanion(
+                category: category,
+                page: page,
+                position: position,
+                movieId: movieId,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String category,
+                required int page,
+                required int position,
+                required int movieId,
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FeedItemsCompanion.insert(
+                category: category,
+                page: page,
+                position: position,
+                movieId: movieId,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FeedItemsTable, FeedItemRow>(table),
+                  $$FeedItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({movieId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (movieId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.movieId,
+                        referencedTable: $$FeedItemsTableReferences
+                            ._movieIdTable(db),
+                        referencedColumn: $$FeedItemsTableReferences
+                            ._movieIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FeedItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FeedItemsTable,
+      FeedItemRow,
+      $$FeedItemsTableFilterComposer,
+      $$FeedItemsTableOrderingComposer,
+      $$FeedItemsTableAnnotationComposer,
+      $$FeedItemsTableCreateCompanionBuilder,
+      $$FeedItemsTableUpdateCompanionBuilder,
+      (FeedItemRow, $$FeedItemsTableReferences),
+      FeedItemRow,
+      PrefetchHooks Function({bool movieId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1709,4 +2491,6 @@ class $AppDatabaseManager {
       $$MoviesTableTableManager(_db, _db.movies);
   $$LibraryEntriesTableTableManager get libraryEntries =>
       $$LibraryEntriesTableTableManager(_db, _db.libraryEntries);
+  $$FeedItemsTableTableManager get feedItems =>
+      $$FeedItemsTableTableManager(_db, _db.feedItems);
 }
