@@ -29,6 +29,13 @@ abstract class TmdbApi {
     @Queries() Map<String, dynamic> options = const {},
   });
 
+  @GET('search/movie')
+  Future<MoviePage> searchMovies(
+    @Query('query') String query,
+    @Query('page') int page, {
+    @Query('include_adult') bool includeAdult = false,
+  });
+
   @GET('genre/movie/list')
   Future<MovieGenres> getMovieGenres();
 

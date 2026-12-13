@@ -152,6 +152,10 @@ MoviePage _page(int page, int movieId, {int totalPages = 2}) => MoviePage(
 );
 
 class _DiscoveryRepository implements MovieRepository {
+  @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      throw UnimplementedError();
+
   _DiscoveryRepository({this.paginated = true});
 
   final bool paginated;

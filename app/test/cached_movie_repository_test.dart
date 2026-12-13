@@ -153,6 +153,10 @@ MoviePage _page(int page, List<int> movieIds, {int totalPages = 10}) =>
     );
 
 class _FakeRemote implements MovieRepository {
+  @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      throw UnimplementedError();
+
   final pages = <int, MoviePage>{};
   MoviePage? discoverPage;
   bool offline = false;

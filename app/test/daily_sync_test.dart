@@ -86,6 +86,10 @@ void main() {
 }
 
 class _MovieRepository implements MovieRepository {
+  @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      throw UnimplementedError();
+
   int requests = 0;
   MovieRepositoryException? error;
   DateTime? cachedAt;

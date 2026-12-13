@@ -151,6 +151,10 @@ void _resume(WidgetTester tester) {
 }
 
 class _Repository implements MovieRepository {
+  @override
+  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
+      throw UnimplementedError();
+
   _Repository({this.cachedAt});
 
   DateTime? cachedAt;
