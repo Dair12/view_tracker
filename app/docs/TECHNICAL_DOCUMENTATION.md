@@ -283,7 +283,7 @@ dart run drift_dev schema dump lib/data/local/app_database.dart drift_schemas/
 dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 ```
 
-`test/database_migration_test.dart` upgrades every saved schema to the current one, checks that the result matches, and checks that saved library entries survive. When integration tests are available, run `flutter test integration_test` from `app/`.
+`test/database_migration_test.dart` upgrades every saved schema to the current one, checks that the result matches, and checks that saved library entries survive. To run the app walk-through on a phone or emulator, run `flutter test integration_test` from `app/`.
 
 Keep real credentials out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings and follow TMDB attribution terms.
 
@@ -294,3 +294,5 @@ Keep real credentials out of Git, backups, examples and logs. Android requires `
 **Widget tests (minimum three):** Home loading/error/empty/data states, edit form validation and save, Library filtering or navigation; also test import preview, cancellation and validation errors. Use fakes, mocktail and `ProviderScope` overrides instead of the real API.
 
 **Integration tests:** Home → Details → Edit → Library; export a library, import into an empty database and verify movies, preferences and statistics. Verify cached Home, library edits and restore in airplane mode, theme persistence, rotation and a background database update. All tests must pass and `flutter analyze` must report zero issues. Maintain at least 15 meaningful Git commits over two weeks. README includes app overview, stack rationale, light/dark screenshots, setup, API and requirement-to-file references.
+
+The current app walk-through is `test/app_flow_test.dart`. It goes Home → Details (save as Plan to Watch) → Library → Search → Details → Settings (dark theme), then restarts the app in airplane mode and checks that the dark theme, the cached Popular list (with the offline notice) and the library are still there. Only the Retrofit `TmdbApi` is replaced; the repositories, an in-memory drift database and SharedPreferences are real. It runs with the other tests in `flutter test`, and `integration_test/app_flow_test.dart` runs the same test on a device. The database uses `closeStreamsSynchronously: true`: drift otherwise closes a stream one event-loop turn later, which the test clock never runs, and closing the database would wait forever.
