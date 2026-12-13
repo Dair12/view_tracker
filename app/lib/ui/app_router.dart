@@ -6,6 +6,7 @@ import '../data/models/movie.dart';
 import 'home/home_screen.dart';
 import 'library/library_screen.dart';
 import 'movie_details/movie_details_screen.dart';
+import 'search/search_screen.dart';
 import 'settings/settings_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -25,6 +26,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
             ],
           ),
           StatefulShellBranch(
@@ -91,6 +97,11 @@ class _AppShell extends StatelessWidget {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.search_outlined),
+            selectedIcon: Icon(Icons.search),
+            label: 'Search',
           ),
           NavigationDestination(
             icon: Icon(Icons.video_library_outlined),
