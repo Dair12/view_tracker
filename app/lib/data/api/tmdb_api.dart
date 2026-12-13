@@ -26,6 +26,7 @@ abstract class TmdbApi {
     @Query('include_adult') bool includeAdult = false,
     @Query('with_genres') String? genres,
     @Query('primary_release_year') int? releaseYear,
+    @Queries() Map<String, dynamic> options = const {},
   });
 
   @GET('genre/movie/list')

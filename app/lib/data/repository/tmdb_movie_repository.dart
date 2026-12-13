@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../api/auth_interceptor.dart';
 import '../api/tmdb_api.dart';
 import '../models/movie_detail.dart';
+import '../models/movie_discover_option.dart';
 import '../models/movie_discovery.dart';
 import '../models/movie_genre.dart';
 import '../models/movie_page.dart';
@@ -10,13 +11,15 @@ import 'movie_repository.dart';
 
 /// [MovieRepository] backed by the TMDB REST API.
 class TmdbMovieRepository implements MovieRepository {
-  TmdbMovieRepository(this._api);
+  TmdbMovieRepository(this._api, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
 
   /// TMDB rejects `page` values above 500, even when `total_pages` is larger.
   static const maxPage = 500;
   static const _pageSize = 20;
 
   final TmdbApi _api;
+  final DateTime Function() _now;
 
   @override
   Future<MoviePage> getPopularMovies({int page = 1}) =>
@@ -31,12 +34,70 @@ class TmdbMovieRepository implements MovieRepository {
       MovieSort.newest => 'primary_release_date.desc',
       MovieSort.oldest => 'primary_release_date.asc',
     };
+    final filters = {...discovery.options};
+    final region = filters[MovieDiscoverOption.region];
+    if (region != null &&
+        (filters.containsKey(MovieDiscoverOption.certification) ||
+            filters.containsKey(MovieDiscoverOption.minCertification) ||
+            filters.containsKey(MovieDiscoverOption.maxCertification))) {
+      filters.putIfAbsent(
+        MovieDiscoverOption.certificationCountry,
+        () => region,
+      );
+    }
+    const fromKey = MovieDiscoverOption.primaryFrom;
+    const throughKey = MovieDiscoverOption.primaryTo;
+    final now = _now();
+    if (discovery.upcoming == UpcomingMovies.only) {
+      final tomorrow = DateTime.utc(
+        now.year,
+        now.month,
+        now.day + 1,
+      ).toIso8601String().substring(0, 10);
+      final from = filters[fromKey];
+      if (from == null || from.compareTo(tomorrow) < 0) {
+        filters[fromKey] = tomorrow;
+      }
+    } else if (discovery.upcoming == UpcomingMovies.exclude) {
+      final today = DateTime.utc(
+        now.year,
+        now.month,
+        now.day,
+      ).toIso8601String().substring(0, 10);
+      final through = filters[throughKey];
+      if (through == null || through.compareTo(today) > 0) {
+        filters[throughKey] = today;
+      }
+    }
+    final from = filters[fromKey];
+    final through = filters[throughKey];
+    final year = discovery.releaseYear;
+    if ((from != null && through != null && from.compareTo(through) > 0) ||
+        (year != null &&
+            ((from != null && from.compareTo('$year-12-31') > 0) ||
+                (through != null && through.compareTo('$year-01-01') < 0)))) {
+      return Future.value(
+        MoviePage(
+          page: page,
+          results: const [],
+          totalPages: 0,
+          totalResults: 0,
+        ),
+      );
+    }
+
+    final options = {
+      for (final entry in filters.entries) entry.key.queryKey: entry.value,
+      if (discovery.includeVideo) 'include_video': true,
+    };
 
     Future<MoviePage> fetchPage(int page) => _api.discoverMovies(
       page: page,
       sortBy: discovery.popularOnly ? 'popularity.desc' : sortBy,
       genres: genreIds.isEmpty ? null : genreIds.join('|'),
-      releaseYear: discovery.releaseYear,
+      releaseYear: year,
+      includeAdult: discovery.includeAdult,
+      options: options,
     );
 
     return _getPage(
