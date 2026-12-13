@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/movie.dart';
 import '../../data/models/movie_discovery.dart';
 import '../../data/repository/movie_repository.dart';
+import '../list_detail/movie_list_detail.dart';
+import '../list_detail/selected_movie_notifier.dart';
 import 'home_notifier.dart';
 import 'home_state.dart';
 import '../widgets/movie_list_item.dart';
@@ -74,43 +76,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('ViewTracker'),
-        actions: [
-          IconButton(
-            tooltip: 'Filter and sort movies',
-            icon: const Icon(Icons.tune),
-            selectedIcon: const Badge(child: Icon(Icons.tune)),
-            isSelected: discovery != MovieDiscovery.defaults,
-            onPressed: () => _showFilters(context, discovery),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: notifier.refresh,
-        child: home.when(
-          skipError: true,
-          data: (state) => state.movies.isEmpty
-              ? _MessageView(
-                  child: Text(
-                    discovery == MovieDiscovery.defaults
-                        ? 'No movies found'
-                        : 'No movies match these filters',
+    return MovieListDetail(
+      pane: MoviePane.home,
+      builder: (context, selectedId, onOpen) => Scaffold(
+        appBar: AppBar(
+          title: const Text('ViewTracker'),
+          actions: [
+            IconButton(
+              tooltip: 'Filter and sort movies',
+              icon: const Icon(Icons.tune),
+              selectedIcon: const Badge(child: Icon(Icons.tune)),
+              isSelected: discovery != MovieDiscovery.defaults,
+              onPressed: () => _showFilters(context, discovery),
+            ),
+          ],
+        ),
+        body: RefreshIndicator(
+          onRefresh: notifier.refresh,
+          child: home.when(
+            skipError: true,
+            data: (state) => state.movies.isEmpty
+                ? _MessageView(
+                    child: Text(
+                      discovery == MovieDiscovery.defaults
+                          ? 'No movies found'
+                          : 'No movies match these filters',
+                    ),
+                  )
+                : _MovieList(
+                    key: ValueKey(discovery),
+                    state: state,
+                    onLoadMore: notifier.loadNextPage,
+                    selectedId: selectedId,
+                    onOpen: onOpen,
                   ),
-                )
-              : _MovieList(
-                  key: ValueKey(discovery),
-                  state: state,
-                  onLoadMore: notifier.loadNextPage,
-                ),
-          error: (error, _) => _ErrorView(
-            message: error is MovieRepositoryException
-                ? error.message
-                : 'Something went wrong. Please try again.',
-            onRetry: () => ref.invalidate(provider),
+            error: (error, _) => _ErrorView(
+              message: error is MovieRepositoryException
+                  ? error.message
+                  : 'Something went wrong. Please try again.',
+              onRetry: () => ref.invalidate(provider),
+            ),
+            loading: () => const Center(child: CircularProgressIndicator()),
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
         ),
       ),
     );
@@ -118,13 +125,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _MovieList extends StatelessWidget {
-  const _MovieList({super.key, required this.state, required this.onLoadMore});
+  const _MovieList({
+    super.key,
+    required this.state,
+    required this.onLoadMore,
+    required this.selectedId,
+    required this.onOpen,
+  });
 
   /// Start loading the next page when the user is this close to the end.
   static const _loadMoreThreshold = 600.0;
 
   final HomeState state;
   final VoidCallback onLoadMore;
+  final int? selectedId;
+  final ValueChanged<Movie> onOpen;
 
   /// Handles both real scrolling ([ScrollUpdateNotification]) and layout
   /// changes ([ScrollMetricsNotification]); the latter covers a first page
@@ -165,11 +180,8 @@ class _MovieList extends StatelessWidget {
           return MovieListItem(
             key: ValueKey(movie.id),
             movie: movie,
-            onTap: () => context.pushNamed(
-              'movieDetails',
-              pathParameters: {'id': movie.id.toString()},
-              extra: movie,
-            ),
+            selected: movie.id == selectedId,
+            onTap: () => onOpen(movie),
           );
         },
       ),

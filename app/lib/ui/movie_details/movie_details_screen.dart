@@ -14,10 +14,19 @@ import '../widgets/movie_poster.dart';
 import 'movie_details_provider.dart';
 
 class MovieDetailsScreen extends ConsumerWidget {
-  const MovieDetailsScreen({super.key, required this.movieId, this.summary});
+  const MovieDetailsScreen({
+    super.key,
+    required this.movieId,
+    this.summary,
+    this.onClose,
+  });
 
   final int movieId;
   final Movie? summary;
+
+  /// Set when the screen is a pane beside a list: it shows a Close button
+  /// that calls this instead of a Back button.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,18 +34,25 @@ class MovieDetailsScreen extends ConsumerWidget {
     final details = ref.watch(provider);
     final movie = details.value ?? summary;
     final error = details.error;
+    final onClose = this.onClose;
 
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
+        leading: onClose != null
+            ? IconButton(
+                tooltip: 'Close details',
+                icon: const Icon(Icons.close),
+                onPressed: onClose,
+              )
+            : BackButton(
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/home');
+                  }
+                },
+              ),
         title: const Text('Movie details'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),

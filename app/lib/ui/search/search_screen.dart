@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/movie.dart';
+import '../list_detail/movie_list_detail.dart';
+import '../list_detail/selected_movie_notifier.dart';
 import '../widgets/movie_list_item.dart';
 import 'search_notifier.dart';
 import 'search_state.dart';
@@ -43,54 +44,59 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final notifier = ref.read(searchProvider.notifier);
     final showProgressBar = state.isLoading && state.movies.isNotEmpty;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          controller: _controller,
-          textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
-            hintText: 'Search movies',
-            border: InputBorder.none,
-          ),
-          onChanged: notifier.onQueryChanged,
-        ),
-        actions: [
-          if (state.query.isNotEmpty)
-            IconButton(
-              tooltip: 'Clear search',
-              icon: const Icon(Icons.clear),
-              onPressed: _clear,
+    return MovieListDetail(
+      pane: MoviePane.search,
+      builder: (context, selectedId, onOpen) => Scaffold(
+        appBar: AppBar(
+          title: TextField(
+            controller: _controller,
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              hintText: 'Search movies',
+              border: InputBorder.none,
             ),
-        ],
-        bottom: showProgressBar
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(4),
-                child: LinearProgressIndicator(),
-              )
-            : null,
+            onChanged: notifier.onQueryChanged,
+          ),
+          actions: [
+            if (state.query.isNotEmpty)
+              IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.clear),
+                onPressed: _clear,
+              ),
+          ],
+          bottom: showProgressBar
+              ? const PreferredSize(
+                  preferredSize: Size.fromHeight(4),
+                  child: LinearProgressIndicator(),
+                )
+              : null,
+        ),
+        body: switch (state) {
+          SearchState(query: '') => const _Message(
+            icon: Icons.search,
+            text: 'Type a movie title to search',
+          ),
+          SearchState(movies: [], isLoading: true) => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          SearchState(movies: [], error: final String error) => _ErrorView(
+            message: error,
+            onRetry: notifier.retry,
+          ),
+          SearchState(movies: [], :final query) => _Message(
+            icon: Icons.movie_filter_outlined,
+            text: 'No movies found for "$query"',
+          ),
+          SearchState(:final movies, :final error) => _Results(
+            movies: movies,
+            error: error,
+            onRetry: notifier.retry,
+            selectedId: selectedId,
+            onOpen: onOpen,
+          ),
+        },
       ),
-      body: switch (state) {
-        SearchState(query: '') => const _Message(
-          icon: Icons.search,
-          text: 'Type a movie title to search',
-        ),
-        SearchState(movies: [], isLoading: true) => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        SearchState(movies: [], error: final String error) => _ErrorView(
-          message: error,
-          onRetry: notifier.retry,
-        ),
-        SearchState(movies: [], :final query) => _Message(
-          icon: Icons.movie_filter_outlined,
-          text: 'No movies found for "$query"',
-        ),
-        SearchState(:final movies, :final error) => _Results(
-          movies: movies,
-          error: error,
-          onRetry: notifier.retry,
-        ),
-      },
     );
   }
 }
@@ -100,6 +106,8 @@ class _Results extends StatelessWidget {
     required this.movies,
     required this.error,
     required this.onRetry,
+    required this.selectedId,
+    required this.onOpen,
   });
 
   final List<Movie> movies;
@@ -107,6 +115,8 @@ class _Results extends StatelessWidget {
   /// Error of the latest search, shown above the previous results.
   final String? error;
   final VoidCallback onRetry;
+  final int? selectedId;
+  final ValueChanged<Movie> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -134,11 +144,8 @@ class _Results extends StatelessWidget {
               return MovieListItem(
                 key: ValueKey(movie.id),
                 movie: movie,
-                onTap: () => context.pushNamed(
-                  'movieDetails',
-                  pathParameters: {'id': movie.id.toString()},
-                  extra: movie,
-                ),
+                selected: movie.id == selectedId,
+                onTap: () => onOpen(movie),
               );
             },
           ),

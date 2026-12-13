@@ -16,6 +16,7 @@ import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
 
 import 'fakes/fake_settings_repository.dart';
+import 'helpers/phone_screen.dart';
 
 import 'package:view_tracker/ui/app_router.dart';
 
@@ -23,6 +24,7 @@ void main() {
   testWidgets('Home opens details, keeps the summary, and supports retry', (
     tester,
   ) async {
+    usePhoneScreen(tester);
     final initialRequest = Completer<MovieDetail>();
     final repository = _MovieRepository(() => initialRequest.future);
     final container = await _pumpApp(tester, repository);
