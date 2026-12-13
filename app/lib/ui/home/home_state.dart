@@ -10,12 +10,14 @@ class HomeState {
     required this.totalPages,
     this.isLoadingMore = false,
     this.loadMoreError,
+    this.cachedAt,
   });
 
   factory HomeState.fromFirstPage(MoviePage first) => HomeState(
     movies: _uniqueById(first.results),
     page: first.page,
     totalPages: first.totalPages,
+    cachedAt: first.cachedAt,
   );
 
   final List<Movie> movies;
@@ -30,6 +32,10 @@ class HomeState {
   /// Message to show when loading the next page failed, otherwise `null`.
   final String? loadMoreError;
 
+  /// When the oldest page on screen was saved on the device, if TMDB could
+  /// not be reached and movies come from the offline cache; otherwise `null`.
+  final DateTime? cachedAt;
+
   bool get hasMore => page < totalPages;
 
   HomeState startLoadingMore() => HomeState(
@@ -37,6 +43,7 @@ class HomeState {
     page: page,
     totalPages: totalPages,
     isLoadingMore: true,
+    cachedAt: cachedAt,
   );
 
   HomeState failLoadingMore(String message) => HomeState(
@@ -44,6 +51,7 @@ class HomeState {
     page: page,
     totalPages: totalPages,
     loadMoreError: message,
+    cachedAt: cachedAt,
   );
 
   /// Adds [next] to the end of the list.
@@ -54,7 +62,14 @@ class HomeState {
     movies: _uniqueById([...movies, ...next.results]),
     page: next.page,
     totalPages: next.totalPages,
+    cachedAt: _older(cachedAt, next.cachedAt),
   );
+
+  static DateTime? _older(DateTime? a, DateTime? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return a.isBefore(b) ? a : b;
+  }
 
   static List<Movie> _uniqueById(List<Movie> movies) {
     final seen = <int>{};

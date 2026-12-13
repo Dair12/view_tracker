@@ -12,7 +12,7 @@ ViewTracker is a Flutter mobile application for discovering movies, managing a p
 
 Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
 
-The current app implements the paginated Popular feed, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, search, favorites, library sorting and statistics, entry editing, persistent catalog cache, settings and backup flows below describe the target architecture.
+The current app implements the paginated Popular feed with an offline cache, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, search, favorites, library sorting and statistics, entry editing, settings and backup flows below describe the target architecture.
 
 ## Screens and user flows
 
@@ -151,6 +151,8 @@ Use Drift with SQLite as the source of truth for the personal library and cached
 
 Read cached feed pages from Drift immediately. Fetch TMDB catalog on refresh, then transactionally upsert movie summaries and replace relevant feed ordering. Do not overwrite richer cached detail fields with absent summary fields. Index library status and feed `movie_id`. After an initial successful fetch, cached pages and saved titles remain accessible in airplane mode; uncached titles need internet. Local edits and backup/restore require no network.
 
+Implemented for the Popular feed by `CachedMovieRepository` (`lib/data/repository/cached_movie_repository.dart`), which wraps `TmdbMovieRepository`. Each Popular page is fetched from TMDB, written into `movies` and `feed_items` (category `popular`) in one transaction, and read back from Drift, so Home shows what is stored on the device. Loading page 1 starts a new feed and drops later pages saved from an older ranking. When TMDB cannot be reached, the saved page is returned with `MoviePage.cachedAt` set; Home then shows an "Offline. Showing movies saved …" notice above the list, and pull-to-refresh tries TMDB again. Offline, only saved pages can be scrolled to. Filtered Discover queries, genres and details are not cached.
+
 ### Preferences and migration
 
 Use `shared_preferences` for `theme_mode`, `background_refresh_enabled` and `notifications_enabled`; track last catalog refresh times separately. Test Drift schema migrations to preserve existing entries. Export portable preferences in JSON; apply them after a successful restore. Device permissions and temporary cache state remain device-specific. There is no automatic cross-device synchronization; exported backups are the recovery mechanism.
@@ -218,7 +220,7 @@ Register a top-level Workmanager `callbackDispatcher`. Initialize the local data
 
 ### Source structure
 
-The current implementation is under `lib/data/{api,local,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/data/local/app_database.dart` defines the Drift `movies`, `library_entries` and `feed_items` tables (schema version 2; the v1 → v2 migration creates `feed_items`). `lib/data/repository/drift_library_repository.dart` implements saving, removing and watching a movie's library status. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens; the details screen lets the user set Watched, Plan to Watch or Dropped. `lib/ui/widgets/` holds the shared movie poster.
+The current implementation is under `lib/data/{api,local,models,repository}/`, `lib/di/` and `lib/ui/`. `lib/data/local/app_database.dart` defines the Drift `movies`, `library_entries` and `feed_items` tables (schema version 2; the v1 → v2 migration creates `feed_items`). `lib/data/repository/drift_library_repository.dart` implements saving, removing and watching a movie's library status, and `lib/data/repository/cached_movie_repository.dart` caches the Popular feed. `lib/ui/app_router.dart` registers the routes. `lib/ui/home/` and `lib/ui/movie_details/` contain their feature state and screens; the details screen lets the user set Watched, Plan to Watch or Dropped. `lib/ui/widgets/` holds the shared movie poster.
 
 The target structure covers the remaining features.
 

@@ -5,6 +5,7 @@ import '../data/api/auth_interceptor.dart';
 import '../data/api/tmdb_api.dart';
 import '../data/api/tmdb_config.dart';
 import '../data/local/app_database.dart';
+import '../data/repository/cached_movie_repository.dart';
 import '../data/repository/drift_library_repository.dart';
 import '../data/repository/library_repository.dart';
 import '../data/repository/movie_repository.dart';
@@ -27,9 +28,13 @@ final tmdbApiProvider = Provider<TmdbApi>((ref) {
   return TmdbApi(ref.watch(dioProvider));
 });
 
-/// The only entry point the UI layer uses to get movie data.
+/// The only entry point the UI layer uses to get movie data. TMDB results
+/// for the Popular feed are saved in the database for offline use.
 final movieRepositoryProvider = Provider<MovieRepository>((ref) {
-  return TmdbMovieRepository(ref.watch(tmdbApiProvider));
+  return CachedMovieRepository(
+    TmdbMovieRepository(ref.watch(tmdbApiProvider)),
+    ref.watch(appDatabaseProvider),
+  );
 });
 
 /// The on-device SQLite database. Opened once and closed with the app scope.
