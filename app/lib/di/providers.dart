@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/api/auth_interceptor.dart';
 import '../data/api/tmdb_api.dart';
@@ -9,6 +10,8 @@ import '../data/repository/cached_movie_repository.dart';
 import '../data/repository/drift_library_repository.dart';
 import '../data/repository/library_repository.dart';
 import '../data/repository/movie_repository.dart';
+import '../data/repository/settings_repository.dart';
+import '../data/repository/shared_prefs_settings_repository.dart';
 import '../data/repository/tmdb_movie_repository.dart';
 
 /// Configured HTTP client for TMDB.
@@ -42,6 +45,19 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
   ref.onDispose(db.close);
   return db;
+});
+
+/// Key-value storage, loaded in `main()` before the app starts so settings
+/// can be read synchronously; there it is provided with `overrideWithValue`.
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError(
+    'Override sharedPreferencesProvider with a loaded SharedPreferences.',
+  ),
+);
+
+/// The only entry point the UI layer uses for app settings.
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
+  return SharedPrefsSettingsRepository(ref.watch(sharedPreferencesProvider));
 });
 
 /// The only entry point the UI layer uses for the personal movie library.

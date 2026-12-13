@@ -10,6 +10,8 @@ import 'package:view_tracker/data/repository/movie_repository.dart';
 import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
 
+import 'fakes/fake_settings_repository.dart';
+
 void main() {
   testWidgets('Home shows saved movies with an offline notice', (tester) async {
     final repository = _Repository(cachedAt: DateTime(2026, 12, 13, 9, 5));
@@ -17,6 +19,9 @@ void main() {
       ProviderScope(
         overrides: [
           movieRepositoryProvider.overrideWithValue(repository),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
         ],
         child: const ViewTrackerApp(),
       ),
@@ -45,6 +50,9 @@ void main() {
       ProviderScope(
         overrides: [
           movieRepositoryProvider.overrideWithValue(_Repository()),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
         ],
         child: const ViewTrackerApp(),
       ),

@@ -30,7 +30,7 @@ The current app implements the paginated Popular feed with an offline cache, mov
 
 Use `go_router` with `StatefulShellRoute.indexedStack` and Material 3 `NavigationBar` for Home, Search, Library and Settings. Details and edit routes receive a numeric movie ID. Preserve tab back stacks, scroll position and form state on rotation. Use Hero poster transitions, `AnimatedSwitcher` for status changes, semantic labels, 48 dp touch targets and text scaling.
 
-The current router has a `StatefulShellRoute` with two tabs, Home `/home` and Library `/library`, and a `NavigationBar`. Add Search and Settings as new branches when they exist. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
+The current router has a `StatefulShellRoute` with three tabs, Home `/home`, Library `/library` and Settings `/settings`, and a `NavigationBar`. Add Search as a new branch when it exists. Hidden tabs stay alive in an `IndexedStack` but sit inside `HeroMode(enabled: false)`, so a poster shown on both tabs never gives two Heroes the same tag. `/movies/:id` is a root-level route: it opens above the tabs, hides the navigation bar, and Back returns to the tab and scroll position it came from. Opening `/movies/:id` directly works with a positive TMDB ID alone.
 
 The Library page shows saved movies, most recently updated first, with filter chips for All, Watched, Plan to Watch and Dropped. It reads `LibraryRepository.watchLibrary`, so a status change on details appears as soon as the user returns. The selected chip survives tab switches. Favorites, sorting, statistics and removal from the list are not implemented yet.
 
@@ -156,6 +156,8 @@ Implemented for the Popular feed by `CachedMovieRepository` (`lib/data/repositor
 ### Preferences and migration
 
 Use `shared_preferences` for `theme_mode`, `background_refresh_enabled` and `notifications_enabled`; track last catalog refresh times separately. Test Drift schema migrations to preserve existing entries. Export portable preferences in JSON; apply them after a successful restore. Device permissions and temporary cache state remain device-specific. There is no automatic cross-device synchronization; exported backups are the recovery mechanism.
+
+Implemented: `theme_mode` (`system`, `light` or `dark`; default `system`). Settings shows the three choices; the theme changes at once and survives restarts. `main()` loads `SharedPreferences` before the first frame and provides it through `sharedPreferencesProvider`, so a saved dark theme never flashes light on launch. `SettingsRepository` (`lib/data/repository/settings_repository.dart`, implemented by `SharedPrefsSettingsRepository`) is the only code that touches the stored value, and `ThemePreferenceNotifier` (`lib/ui/settings/theme_notifier.dart`) holds the current choice. If saving fails, the chosen theme still applies until the app closes, and Settings shows an error.
 
 ## Data export and import
 
