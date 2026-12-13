@@ -13,7 +13,7 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _report(BuildContext context, Future<String?> action) async {
     final messenger = ScaffoldMessenger.of(context);
     final message = await action;
-    if (message != null) {
+    if (context.mounted && message != null) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
@@ -74,6 +74,24 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _report(
               context,
               ref.read(backgroundSyncProvider.notifier).runNow(),
+            ),
+          ),
+          const _SectionHeader('About'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset(
+                  'assets/tmdb-logo.png',
+                  width: 56,
+                  semanticLabel: 'The Movie Database logo',
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                ),
+              ],
             ),
           ),
         ],
