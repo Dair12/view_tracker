@@ -285,6 +285,32 @@ dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 
 `test/database_migration_test.dart` upgrades every saved schema to the current one, checks that the result matches, and checks that saved library entries survive. To run the app walk-through on a phone or emulator, run `flutter test integration_test` from `app/`.
 
+### Release build
+
+The release APK is signed with an upload key that never enters Git. `android/key.properties` (ignored by `android/.gitignore`) holds the passwords, the alias `upload` and the path of a keystore kept outside the repository. To set it up on a new machine, create a keystore and a `key.properties` with these four entries:
+
+```bash
+keytool -genkeypair -keystore ~/keystores/view_tracker-upload.jks -storetype PKCS12 \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias upload -dname "CN=ViewTracker"
+```
+
+```properties
+storePassword=<keystore password>
+keyPassword=<same password>
+keyAlias=upload
+storeFile=<absolute path to the .jks file, with forward slashes>
+```
+
+Then build from `app/`; the APK is `build/app/outputs/flutter-apk/app-release.apk`. The TMDB token is compiled into the APK, so build it only with your own token and do not publish it.
+
+```bash
+flutter build apk --release --dart-define-from-file=env.json
+```
+
+`android/app/build.gradle.kts` reads `key.properties` when it exists; without it the release build falls back to the debug key with a warning, so a fresh clone still builds. Losing the keystore or its password means a new key, and phones with the old APK must uninstall it before installing one signed with the new key.
+
+The app is named ViewTracker (`android:label`). The launcher icon is an eye whose pupil is a play button, on the theme seed colour `#6750A4`. Android 8+ uses the adaptive icon `mipmap-anydpi-v26/ic_launcher.xml` (foreground `drawable/ic_launcher_foreground.xml`, also used as the monochrome layer for Android 13 themed icons); Android 7 uses the PNGs in `mipmap-*dpi`. Notifications use the one-colour `drawable/ic_stat_notification.xml`, because Android draws only the shape of a status-bar icon. Dart refers to it only by name, so `res/raw/keep.xml` stops release resource shrinking from removing it.
+
 Keep real credentials out of Git, backups, examples and logs. Android requires `INTERNET` permission and notification permission for optional notifications. Use the system document picker rather than broad storage permissions. Include the TMDB logo and required attribution statement in Settings and follow TMDB attribution terms.
 
 ### Testing and code quality
