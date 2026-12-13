@@ -2,10 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../background/background_scheduler.dart';
 import '../data/api/auth_interceptor.dart';
 import '../data/api/tmdb_api.dart';
 import '../data/api/tmdb_config.dart';
 import '../data/local/app_database.dart';
+import '../data/notifications/notification_service.dart';
 import '../data/repository/cached_movie_repository.dart';
 import '../data/repository/drift_library_repository.dart';
 import '../data/repository/library_repository.dart';
@@ -58,6 +60,16 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 /// The only entry point the UI layer uses for app settings.
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   return SharedPrefsSettingsRepository(ref.watch(sharedPreferencesProvider));
+});
+
+/// Local notifications, used by Settings and by the background task.
+final notificationServiceProvider = Provider<NotificationService>((ref) {
+  return LocalNotificationService();
+});
+
+/// Schedules and cancels the daily background refresh.
+final backgroundSchedulerProvider = Provider<BackgroundScheduler>((ref) {
+  return WorkmanagerScheduler();
 });
 
 /// The only entry point the UI layer uses for the personal movie library.

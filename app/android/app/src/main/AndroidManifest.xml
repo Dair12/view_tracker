@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Required to load movies from TMDB in release builds. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13+: needed to show the daily Plan to Watch reminder.
+         The app asks for it when the background refresh is turned on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="ViewTracker"
         android:name="${applicationName}"

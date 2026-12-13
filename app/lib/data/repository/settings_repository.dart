@@ -6,6 +6,11 @@ abstract interface class SettingsRepository {
   ThemePreference get themePreference;
 
   Future<void> setThemePreference(ThemePreference preference);
+
+  /// Whether the daily background refresh is turned on. Off by default.
+  bool get backgroundSyncEnabled;
+
+  Future<void> setBackgroundSyncEnabled(bool enabled);
 }
 
 /// Error thrown by a [SettingsRepository], with a message that is safe to

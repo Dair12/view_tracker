@@ -2,31 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/theme_preference.dart';
+import 'background_sync_notifier.dart';
 import 'theme_notifier.dart';
 import 'theme_preference_ui.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _selectTheme(
-    BuildContext context,
-    WidgetRef ref,
-    ThemePreference preference,
-  ) async {
+  /// Waits for [action] and shows the message it returns, if any.
+  Future<void> _report(BuildContext context, Future<String?> action) async {
     final messenger = ScaffoldMessenger.of(context);
-    final error = await ref
-        .read(themePreferenceProvider.notifier)
-        .select(preference);
-    if (error != null) {
+    final message = await action;
+    if (message != null) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error)));
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(themePreferenceProvider);
+    final syncEnabled = ref.watch(backgroundSyncProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -37,7 +34,11 @@ class SettingsScreen extends ConsumerWidget {
           RadioGroup<ThemePreference>(
             groupValue: selected,
             onChanged: (preference) {
-              if (preference != null) _selectTheme(context, ref, preference);
+              if (preference == null) return;
+              _report(
+                context,
+                ref.read(themePreferenceProvider.notifier).select(preference),
+              );
             },
             child: Column(
               children: [
@@ -49,6 +50,30 @@ class SettingsScreen extends ConsumerWidget {
                     secondary: Icon(preference.icon),
                   ),
               ],
+            ),
+          ),
+          const _SectionHeader('Background'),
+          SwitchListTile(
+            secondary: const Icon(Icons.sync),
+            title: const Text('Daily refresh and reminders'),
+            subtitle: const Text(
+              'Once a day, when online and the battery is not low: '
+              'updates Popular movies and reminds you about Plan to Watch.',
+            ),
+            value: syncEnabled,
+            onChanged: (enabled) => _report(
+              context,
+              ref.read(backgroundSyncProvider.notifier).setEnabled(enabled),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.play_circle_outline),
+            title: const Text('Run now'),
+            subtitle: const Text('Start the background refresh right away'),
+            enabled: syncEnabled,
+            onTap: () => _report(
+              context,
+              ref.read(backgroundSyncProvider.notifier).runNow(),
             ),
           ),
         ],

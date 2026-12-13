@@ -82,7 +82,15 @@ class AppDatabase extends _$AppDatabase {
   /// Opens the on-device database, or [executor] when given (e.g. an
   /// in-memory database in tests).
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'view_tracker'));
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'view_tracker',
+              // The app and the background task use the database at the
+              // same time; they share one connection instead of competing.
+              native: const DriftNativeOptions(shareAcrossIsolates: true),
+            ),
+      );
 
   /// v1: movies, library_entries. v2: feed_items (offline catalog cache).
   @override

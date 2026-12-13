@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart';
 
+import 'background/background_sync.dart';
 import 'di/providers.dart';
 import 'ui/app_router.dart';
 import 'ui/settings/theme_notifier.dart';
@@ -13,6 +15,8 @@ Future<void> main() async {
   // Load settings before the first frame, so a saved dark theme never
   // flashes light on launch.
   final preferences = await SharedPreferences.getInstance();
+  // Tells WorkManager which function runs the background tasks.
+  await Workmanager().initialize(callbackDispatcher);
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],

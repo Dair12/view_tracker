@@ -8,6 +8,9 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   ThemePreference themePreference;
 
+  @override
+  bool backgroundSyncEnabled = false;
+
   /// When `true`, saving throws like a full or broken storage would.
   bool failSaving = false;
 
@@ -17,5 +20,13 @@ class FakeSettingsRepository implements SettingsRepository {
       throw const SettingsRepositoryException('Could not save the theme.');
     }
     themePreference = preference;
+  }
+
+  @override
+  Future<void> setBackgroundSyncEnabled(bool enabled) async {
+    if (failSaving) {
+      throw const SettingsRepositoryException('Could not save the setting.');
+    }
+    backgroundSyncEnabled = enabled;
   }
 }
