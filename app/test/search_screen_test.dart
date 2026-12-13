@@ -18,6 +18,7 @@ import 'package:view_tracker/ui/movie_details/movie_details_screen.dart';
 import 'package:view_tracker/ui/widgets/movie_list_item.dart';
 
 import 'fakes/fake_settings_repository.dart';
+import 'helpers/phone_screen.dart';
 
 const _debounce = Duration(milliseconds: 350);
 
@@ -99,6 +100,7 @@ void main() {
   testWidgets('Tapping a result opens its details and Back returns', (
     tester,
   ) async {
+    usePhoneScreen(tester);
     final movies = _MovieRepository();
     await _openSearch(tester, movies);
     await tester.enterText(find.byType(TextField), 'avatar');

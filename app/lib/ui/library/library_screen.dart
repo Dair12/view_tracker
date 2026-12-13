@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/library_item.dart';
 import '../../data/models/library_status.dart';
+import '../../data/models/movie.dart';
+import '../list_detail/movie_list_detail.dart';
+import '../list_detail/selected_movie_notifier.dart';
 import '../widgets/movie_list_item.dart';
 import 'library_provider.dart';
 
@@ -17,25 +20,33 @@ class LibraryScreen extends ConsumerWidget {
     final provider = libraryItemsProvider(filter);
     final items = ref.watch(provider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('My Library')),
-      body: Column(
-        children: [
-          _StatusFilter(
-            selected: filter,
-            onSelected: ref.read(libraryFilterProvider.notifier).select,
-          ),
-          Expanded(
-            child: items.when(
-              data: (items) => items.isEmpty
-                  ? _EmptyView(filter: filter)
-                  : _LibraryList(key: ValueKey(filter), items: items),
-              error: (_, _) =>
-                  _ErrorView(onRetry: () => ref.invalidate(provider)),
-              loading: () => const Center(child: CircularProgressIndicator()),
+    return MovieListDetail(
+      pane: MoviePane.library,
+      builder: (context, selectedId, onOpen) => Scaffold(
+        appBar: AppBar(title: const Text('My Library')),
+        body: Column(
+          children: [
+            _StatusFilter(
+              selected: filter,
+              onSelected: ref.read(libraryFilterProvider.notifier).select,
             ),
-          ),
-        ],
+            Expanded(
+              child: items.when(
+                data: (items) => items.isEmpty
+                    ? _EmptyView(filter: filter)
+                    : _LibraryList(
+                        key: ValueKey(filter),
+                        items: items,
+                        selectedId: selectedId,
+                        onOpen: onOpen,
+                      ),
+                error: (_, _) =>
+                    _ErrorView(onRetry: () => ref.invalidate(provider)),
+                loading: () => const Center(child: CircularProgressIndicator()),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -73,9 +84,16 @@ class _StatusFilter extends StatelessWidget {
 }
 
 class _LibraryList extends StatelessWidget {
-  const _LibraryList({super.key, required this.items});
+  const _LibraryList({
+    super.key,
+    required this.items,
+    required this.selectedId,
+    required this.onOpen,
+  });
 
   final List<LibraryItem> items;
+  final int? selectedId;
+  final ValueChanged<Movie> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -88,11 +106,8 @@ class _LibraryList extends StatelessWidget {
           key: ValueKey(item.movie.id),
           movie: item.movie,
           status: item.status,
-          onTap: () => context.pushNamed(
-            'movieDetails',
-            pathParameters: {'id': item.movie.id.toString()},
-            extra: item.movie,
-          ),
+          selected: item.movie.id == selectedId,
+          onTap: () => onOpen(item.movie),
         );
       },
     );

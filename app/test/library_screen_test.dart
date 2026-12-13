@@ -16,6 +16,7 @@ import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
 
 import 'fakes/fake_settings_repository.dart';
+import 'helpers/phone_screen.dart';
 
 import 'package:view_tracker/ui/app_router.dart';
 import 'package:view_tracker/ui/widgets/movie_list_item.dart';
@@ -49,6 +50,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(_rowTitles(tester), ['Popular Movie']);
 
+    // The chip row scrolls sideways; Dropped is past the edge of the list.
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Dropped'));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Dropped'));
     await tester.pumpAndSettle();
     expect(_rowTitles(tester), isEmpty);
@@ -81,6 +84,7 @@ void main() {
   testWidgets('A library row opens details and updates when it changes', (
     tester,
   ) async {
+    usePhoneScreen(tester);
     final library = _LibraryRepository()..save(_popular, LibraryStatus.watched);
     final container = await _pumpApp(tester, library);
 
