@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small status-bar icon for notifications: the launcher eye in one
+     colour. Android draws only its shape, tinted, so it must be white on
+     transparent; the launcher icon would show as a solid blob. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:translateX="-22"
+        android:translateY="-22">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M26,54 C34,39 44,33 54,33 C64,33 74,39 82,54 C74,69 64,75 54,75 C44,75 34,69 26,54 Z M54,40 A14,14 0 1,0 54,68 A14,14 0 1,0 54,40 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M50,47 L50,61 L61,54 Z" />
+    </group>
+</vector>

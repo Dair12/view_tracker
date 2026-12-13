@@ -26,7 +26,10 @@ class LocalNotificationService implements NotificationService {
   Future<void> _ensureInitialized() => _initialized ??= _plugin
       .initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          // res/drawable/ic_stat_notification.xml, a one-colour icon for
+          // the status bar. res/raw/keep.xml stops release builds from
+          // removing it, since only this name refers to it.
+          android: AndroidInitializationSettings('ic_stat_notification'),
         ),
       )
       .then((_) {});
