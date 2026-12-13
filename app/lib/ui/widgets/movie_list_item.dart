@@ -11,6 +11,7 @@ class MovieListItem extends StatelessWidget {
     required this.movie,
     required this.onTap,
     this.status,
+    this.selected = false,
   });
 
   final Movie movie;
@@ -19,6 +20,9 @@ class MovieListItem extends StatelessWidget {
   /// Library status to show under the rating, if any.
   final LibraryStatus? status;
 
+  /// `true` when this movie is open in the details pane beside the list.
+  final bool selected;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -26,6 +30,20 @@ class MovieListItem extends StatelessWidget {
     final colors = theme.colorScheme;
     final status = this.status;
 
+    return Semantics(
+      selected: selected,
+      child: Ink(
+        color: selected ? colors.secondaryContainer : null,
+        child: _content(textTheme, colors, status),
+      ),
+    );
+  }
+
+  Widget _content(
+    TextTheme textTheme,
+    ColorScheme colors,
+    LibraryStatus? status,
+  ) {
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -57,9 +75,12 @@ class MovieListItem extends StatelessWidget {
                     children: [
                       Icon(Icons.star_rounded, size: 20, color: colors.primary),
                       const SizedBox(width: 4),
-                      Text(
-                        movie.voteAverage.toStringAsFixed(1),
-                        style: textTheme.labelLarge,
+                      Flexible(
+                        child: Text(
+                          movie.voteAverage.toStringAsFixed(1),
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelLarge,
+                        ),
                       ),
                     ],
                   ),
@@ -69,10 +90,13 @@ class MovieListItem extends StatelessWidget {
                       children: [
                         Icon(status.icon, size: 18, color: colors.secondary),
                         const SizedBox(width: 4),
-                        Text(
-                          status.label,
-                          style: textTheme.labelLarge?.copyWith(
-                            color: colors.secondary,
+                        Flexible(
+                          child: Text(
+                            status.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: colors.secondary,
+                            ),
                           ),
                         ),
                       ],
