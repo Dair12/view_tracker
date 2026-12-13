@@ -158,6 +158,68 @@ void main() {
     expect(find.text('Could not save the movie.'), findsOneWidget);
     expect(library.saved, isEmpty);
   });
+
+  testWidgets(
+    'The entry form validates, saves and opens a saved draft offline',
+    (tester) async {
+      usePhoneScreen(tester);
+      final repository = _MovieRepository(
+        () async => MovieDetail.fromJson({'id': 42, 'title': 'Sparse Movie'}),
+      );
+      final library = _LibraryRepository();
+      final container = await _pumpApp(tester, repository, library: library);
+      final router = container.read(appRouterProvider);
+      router.go('/movies/42');
+      await tester.pumpAndSettle();
+
+      final add = find.text('Add library entry');
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Add entry'), findsOneWidget);
+
+      final rating = find.widgetWithText(
+        TextFormField,
+        'Personal rating (optional)',
+      );
+      final note = find.widgetWithText(TextFormField, 'Note (optional)');
+      final save = find.text('Save entry');
+      await tester.enterText(rating, '11');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a rating from 1 to 10.'), findsOneWidget);
+      expect(library.entries, isEmpty);
+
+      await tester.enterText(rating, '9');
+      await tester.enterText(note, 'Watch again next summer');
+      await tester.ensureVisible(find.text('Favorite'));
+      await tester.tap(find.text('Favorite'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final saved = library.entries[42]!;
+      expect(saved.status, LibraryStatus.planToWatch);
+      expect(saved.favorite, isTrue);
+      expect(saved.personalRating, 9);
+      expect(saved.note, 'Watch again next summer');
+      expect(find.text('Edit library entry'), findsOneWidget);
+
+      repository.getDetails = () async =>
+          throw const MovieRepositoryException('Offline');
+      router.go('/movies/42/edit');
+      await tester.pumpAndSettle();
+      expect(repository.requestedIds, [42]);
+      expect(find.text('Edit entry'), findsOneWidget);
+      expect(find.text('9'), findsOneWidget);
+      expect(find.text('Watch again next summer'), findsOneWidget);
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue,
+      );
+    },
+  );
 }
 
 Future<ProviderContainer> _pumpApp(
@@ -185,6 +247,7 @@ Future<ProviderContainer> _pumpApp(
 /// current status and every change after it.
 class _LibraryRepository extends Fake implements LibraryRepository {
   final saved = <int, LibraryStatus>{};
+  final entries = <int, LibraryItem>{};
   final savedMovies = <Movie>[];
   final _changes = StreamController<void>.broadcast();
   bool failSaves = false;
@@ -209,6 +272,28 @@ class _LibraryRepository extends Fake implements LibraryRepository {
     savedMovies.add(movie);
     saved[movie.id] = status;
     _changes.add(null);
+  }
+
+  @override
+  Future<LibraryItem?> getEntry(int movieId) async => entries[movieId];
+
+  @override
+  Future<void> saveEntry(
+    Movie movie,
+    LibraryStatus status, {
+    required bool favorite,
+    int? personalRating,
+    String? note,
+  }) async {
+    await saveMovie(movie, status);
+    entries[movie.id] = LibraryItem(
+      movie: movie,
+      status: status,
+      favorite: favorite,
+      personalRating: personalRating,
+      note: note,
+      updatedAt: DateTime.now(),
+    );
   }
 
   @override
