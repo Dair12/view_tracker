@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models/movie.dart';
 import 'home/home_screen.dart';
+import 'library/edit_library_entry_screen.dart';
 import 'library/library_screen.dart';
 import 'movie_details/movie_details_screen.dart';
 import 'search/search_screen.dart';
@@ -64,6 +65,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           final summary = state.extra;
           return MovieDetailsScreen(
+            movieId: movieId,
+            summary: summary is Movie && summary.id == movieId ? summary : null,
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/movies/:id/edit',
+        name: 'editLibraryEntry',
+        builder: (context, state) {
+          final movieId = int.tryParse(state.pathParameters['id'] ?? '');
+          if (movieId == null || movieId <= 0) {
+            return const _UnknownRoute(message: 'Invalid movie ID.');
+          }
+          final summary = state.extra;
+          return EditLibraryEntryScreen(
+            key: ValueKey(movieId),
             movieId: movieId,
             summary: summary is Movie && summary.id == movieId ? summary : null,
           );

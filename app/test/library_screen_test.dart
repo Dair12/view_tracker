@@ -178,7 +178,7 @@ Future<ProviderContainer> _pumpApp(
 
 /// In-memory library that behaves like the database: watchers get the
 /// current list and every change after it, newest change first.
-class _LibraryRepository implements LibraryRepository {
+class _LibraryRepository extends Fake implements LibraryRepository {
   final _items = <int, LibraryItem>{};
   final _changes = StreamController<void>.broadcast();
   var _clock = DateTime(2026);

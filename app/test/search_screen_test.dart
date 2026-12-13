@@ -185,7 +185,7 @@ class _MovieRepository implements MovieRepository {
   }
 }
 
-class _LibraryRepository implements LibraryRepository {
+class _LibraryRepository extends Fake implements LibraryRepository {
   @override
   Stream<List<LibraryItem>> watchLibrary({LibraryStatus? status}) =>
       Stream.value(const []);
