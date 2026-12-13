@@ -12,7 +12,7 @@ ViewTracker is a Flutter mobile application for discovering movies, managing a p
 
 Browse popular, trending and currently released movies; search by title; view movie details; organize titles as Watched, Plan to Watch or Dropped; mark favorites; add personal ratings and notes; access cached content offline; export and restore personal data.
 
-The current app implements the paginated Popular feed with an offline cache, title search, movie details with library status, and a Library page that lists saved movies by status. The remaining catalog categories, favorites, library sorting and statistics, entry editing, settings and backup flows below describe the target architecture.
+The current app implements the paginated Popular feed with an offline cache, title search, movie details, a Library page that lists saved movies by status, and Settings for theme and background refresh. The library entry form saves status, favorite, personal rating and note. Additional catalog categories, favorites filtering, library sorting and statistics, and backup flows describe the target architecture.
 
 ## Screens and user flows
 
@@ -25,6 +25,8 @@ The current app implements the paginated Popular feed with an offline cache, tit
 | Edit entry `/movies/:id/edit` | Form for status, favorite, optional personal rating (1–10) and note (up to 500 characters). Validate and save locally. |
 | Settings `/settings` | Theme, background refresh, notifications, TMDB attribution, Export data and Import data. |
 | Import `/settings/import` | Select a JSON file, validate it, review the backup summary, confirm restore and display the result. |
+
+Open **Add library entry** or **Edit library entry** from Movie Details to use the form. Existing entries load from Drift and can be edited offline. Clearing the optional rating or note removes that value when the entry is saved.
 
 ### Navigation and visual behavior
 
@@ -150,7 +152,7 @@ Use Drift with SQLite as the source of truth for the personal library and cached
 | Repository operation | Behavior |
 | --- | --- |
 | `watchLibrary(status, favorite)` | Reactive join of `library_entries` and `movies`; filter by status and favorite; sort locally. Implemented with the `status` filter, ordered by `updated_at` (newest first, then title); the `favorite` filter is not yet added. |
-| `saveEntry(movie, entry)` | Validate status: `watched`, `plan_to_watch` or `dropped`. Favorite is independent of status; rating null or 1–10; note up to 500 characters. Upsert movie and entry in one transaction. |
+| `saveEntry(movie, status, favorite, personalRating, note)` | Upsert the movie and its personal entry in one transaction. Status is `watched`, `plan_to_watch` or `dropped`, favorite is independent of status, rating is optional and ranges from 1 to 10, and notes accept up to 500 characters. |
 | `removeEntry(movieId)` | Delete the personal entry only; keep cached movie metadata. |
 | `watchStats()` | Compute counts by status, favorites and average personal rating from local entries. |
 | `exportBackup()` / `restoreBackup()` | Read saved entries and related movie records into JSON; validate and restore with a Drift transaction. Refresh reactive state after commit. |

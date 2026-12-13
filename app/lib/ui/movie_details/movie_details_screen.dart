@@ -210,6 +210,17 @@ class _LibraryStatusSelector extends ConsumerWidget {
                 : null,
           ),
         ),
+        TextButton.icon(
+          onPressed: () => context.pushNamed(
+            'editLibraryEntry',
+            pathParameters: {'id': movie.id.toString()},
+            extra: movie,
+          ),
+          icon: const Icon(Icons.edit_outlined),
+          label: Text(
+            status == null ? 'Add library entry' : 'Edit library entry',
+          ),
+        ),
       ],
     );
   }
