@@ -10,7 +10,7 @@ abstract interface class BackgroundScheduler {
   /// the battery is not low. Survives app restarts and reboots.
   Future<void> scheduleDailySync();
 
-  /// Cancels the daily refresh.
+  /// Cancels the daily refresh and any queued manual refresh.
   Future<void> cancelDailySync();
 
   /// Runs the refresh once, as soon as the phone is online.
@@ -56,8 +56,12 @@ class WorkmanagerScheduler implements BackgroundScheduler {
   );
 
   @override
-  Future<void> cancelDailySync() =>
-      _guard(() => _workmanager.cancelByUniqueName(dailyUniqueName));
+  Future<void> cancelDailySync() => _guard(() async {
+    await Future.wait([
+      _workmanager.cancelByUniqueName(dailyUniqueName),
+      _workmanager.cancelByUniqueName(runNowUniqueName),
+    ]);
+  });
 
   @override
   Future<void> runSyncNow() => _guard(
