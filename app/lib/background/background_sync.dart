@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../data/local/app_database.dart';
 import '../di/providers.dart';
 import 'background_scheduler.dart';
 import 'daily_sync.dart';
@@ -20,7 +21,10 @@ void callbackDispatcher() {
 
     // The task has no app ProviderScope, so it builds its own from the same
     // providers: same repositories, database and API client as the app.
-    final container = ProviderContainer();
+    final database = AppDatabase();
+    final container = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(database)],
+    );
     try {
       final result = await runDailySync(
         movies: container.read(movieRepositoryProvider),
@@ -34,6 +38,7 @@ void callbackDispatcher() {
       };
     } finally {
       container.dispose();
+      await database.close();
     }
   });
 }

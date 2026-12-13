@@ -142,6 +142,33 @@ void main() {
     expect(find.text('Removed from your library'), findsOneWidget);
   });
 
+  testWidgets(
+    'Details status controls fit enlarged text and expose labeled touch targets',
+    (tester) async {
+      usePhoneScreen(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final repository = _MovieRepository(
+        () async => MovieDetail.fromJson({'id': 42, 'title': 'Sparse Movie'}),
+      );
+      final container = await _pumpApp(tester, repository);
+      container.read(appRouterProvider).go('/movies/42');
+      await tester.pumpAndSettle();
+
+      final selector = find.byType(SegmentedButton<LibraryStatus>);
+      await tester.ensureVisible(selector);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SegmentedButton<LibraryStatus>>(selector).direction,
+        Axis.vertical,
+      );
+      expect(tester.takeException(), isNull);
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    },
+  );
+
   testWidgets('Details shows an error when saving fails', (tester) async {
     final repository = _MovieRepository(
       () async => MovieDetail.fromJson({'id': 42, 'title': 'Sparse Movie'}),
@@ -193,6 +220,17 @@ void main() {
 
       await tester.enterText(rating, '9');
       await tester.enterText(note, 'Watch again next summer');
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(915, 412);
+      await tester.pumpAndSettle();
+      expect(find.text('9'), findsOneWidget);
+      expect(find.text('Watch again next summer'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(412, 915);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.text('Favorite'));
       await tester.tap(find.text('Favorite'));
       await tester.ensureVisible(save);

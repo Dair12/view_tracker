@@ -44,17 +44,11 @@ class MovieListDetail extends ConsumerWidget {
     final selected = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
 
-    if (!wide) {
-      return builder(
-        context,
-        null,
-        (movie) => context.pushNamed(
-          'movieDetails',
-          pathParameters: {'id': movie.id.toString()},
-          extra: movie,
-        ),
-      );
-    }
+    void openDetails(Movie movie) => context.pushNamed(
+      'movieDetails',
+      pathParameters: {'id': movie.id.toString()},
+      extra: movie,
+    );
 
     // Back first closes the open movie, then leaves the tab as usual. A
     // PopScope would not work here: go_router sends Back to the root
@@ -62,6 +56,7 @@ class MovieListDetail extends ConsumerWidget {
     return BackButtonListener(
       onBackButtonPressed: () async {
         final handle =
+            wide &&
             ref.read(provider) != null &&
             // Hidden tabs are kept alive with their tickers off.
             TickerMode.valuesOf(context).enabled &&
@@ -73,25 +68,31 @@ class MovieListDetail extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            flex: 2,
-            child: builder(context, selected?.id, notifier.select),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            flex: 3,
-            // The list shows the same poster with the same Hero tag.
-            child: HeroMode(
-              enabled: false,
-              child: selected == null
-                  ? const _NoSelection()
-                  : MovieDetailsScreen(
-                      key: ValueKey(selected.id),
-                      movieId: selected.id,
-                      summary: selected,
-                      onClose: notifier.clear,
-                    ),
+            flex: wide ? 2 : 1,
+            child: builder(
+              context,
+              wide ? selected?.id : null,
+              wide ? notifier.select : openDetails,
             ),
           ),
+          if (wide) ...[
+            const VerticalDivider(width: 1),
+            Expanded(
+              flex: 3,
+              // The list shows the same poster with the same Hero tag.
+              child: HeroMode(
+                enabled: false,
+                child: selected == null
+                    ? const _NoSelection()
+                    : MovieDetailsScreen(
+                        key: ValueKey(selected.id),
+                        movieId: selected.id,
+                        summary: selected,
+                        onClose: notifier.clear,
+                      ),
+              ),
+            ),
+          ],
         ],
       ),
     );

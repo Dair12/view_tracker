@@ -25,6 +25,15 @@ final movieGenresProvider = FutureProvider<List<MovieGenre>>(
 
 final homeClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+final cachedPopularPreviewProvider = FutureProvider.autoDispose<HomeState?>((
+  ref,
+) async {
+  final repository = ref.watch(movieRepositoryProvider);
+  if (repository is! PopularFeedCache) return null;
+  final page = await (repository as PopularFeedCache).readCachedPopularPage(1);
+  return page == null ? null : HomeState.fromFirstPage(page);
+});
+
 /// Loads one Home query, keeping its pagination separate from other queries.
 class HomeNotifier extends AsyncNotifier<HomeState> {
   HomeNotifier(this.discovery);

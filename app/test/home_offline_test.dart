@@ -48,6 +48,74 @@ void main() {
     expect(find.byIcon(Icons.cloud_off), findsNothing);
   });
 
+  testWidgets('Saved Popular data is visible while the API is pending', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    final repository = _Repository(
+      preview: MoviePage(
+        page: 1,
+        totalPages: 1,
+        totalResults: 1,
+        cachedAt: DateTime(2026, 12, 13),
+        results: [
+          Movie.fromJson({'id': 2, 'title': 'Local preview'}),
+        ],
+      ),
+    )..pending = pending;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          movieRepositoryProvider.overrideWithValue(repository),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+        ],
+        child: const ViewTrackerApp(),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Local preview'), findsOneWidget);
+    expect(find.bySemanticsLabel('Refreshing saved movies'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsNothing);
+
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Saved movie'), findsOneWidget);
+    expect(find.text('Local preview'), findsNothing);
+  });
+
+  testWidgets('A cold Home load shows progress, error, retry and empty', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    final repository = _Repository()
+      ..pending = pending
+      ..fail = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          movieRepositoryProvider.overrideWithValue(repository),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+        ],
+        child: const ViewTrackerApp(),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Offline'), findsOneWidget);
+
+    repository.fail = false;
+    repository.empty = true;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(repository.requests, 2);
+    expect(find.text('No movies found'), findsOneWidget);
+  });
+
   testWidgets('Home has no offline notice for live data', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -150,18 +218,24 @@ void _resume(WidgetTester tester) {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 }
 
-class _Repository implements MovieRepository {
+class _Repository implements MovieRepository, PopularFeedCache {
   @override
   Future<MoviePage> searchMovies(String query, {int page = 1}) =>
       throw UnimplementedError();
 
-  _Repository({this.cachedAt});
+  _Repository({this.cachedAt, this.preview});
+
+  final MoviePage? preview;
+
+  @override
+  Future<MoviePage?> readCachedPopularPage(int page) async => preview;
 
   DateTime? cachedAt;
   int requests = 0;
   String title = 'Saved movie';
   Completer<void>? pending;
   bool fail = false;
+  bool empty = false;
 
   @override
   Future<MoviePage> getPopularMovies({int page = 1}) async {
@@ -171,9 +245,9 @@ class _Repository implements MovieRepository {
     return MoviePage(
       page: page,
       totalPages: 1,
-      totalResults: 1,
+      totalResults: empty ? 0 : 1,
       results: [
-        Movie.fromJson({'id': 1, 'title': title}),
+        if (!empty) Movie.fromJson({'id': 1, 'title': title}),
       ],
       cachedAt: cachedAt,
     );

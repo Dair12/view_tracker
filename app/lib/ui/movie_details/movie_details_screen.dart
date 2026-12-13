@@ -69,6 +69,7 @@ class MovieDetailsScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
+          key: PageStorageKey('movie-details-$movieId'),
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           child: Center(
             child: ConstrainedBox(
@@ -192,6 +193,15 @@ class _LibraryStatusSelector extends ConsumerWidget {
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<LibraryStatus>(
+            direction:
+                MediaQuery.textScalerOf(context).scale(14) > 18 ||
+                    MediaQuery.sizeOf(context).width < 340
+                ? Axis.vertical
+                : Axis.horizontal,
+            style: const ButtonStyle(
+              minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+            ),
+
             segments: [
               for (final option in LibraryStatus.values)
                 ButtonSegment(
@@ -217,8 +227,14 @@ class _LibraryStatusSelector extends ConsumerWidget {
             extra: movie,
           ),
           icon: const Icon(Icons.edit_outlined),
-          label: Text(
-            status == null ? 'Add library entry' : 'Edit library entry',
+          label: AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            child: Text(
+              status == null ? 'Add library entry' : 'Edit library entry',
+              key: ValueKey(status != null),
+            ),
           ),
         ),
       ],
@@ -246,6 +262,7 @@ class _LibraryStatusSelector extends ConsumerWidget {
     } on LibraryRepositoryException catch (e) {
       message = e.message;
     }
+    if (!context.mounted) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

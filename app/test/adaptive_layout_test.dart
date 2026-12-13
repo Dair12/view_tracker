@@ -96,6 +96,29 @@ void main() {
     expect(_item('Popular Movie', tester).selected, isTrue);
   });
 
+  testWidgets('The list keeps its scroll offset across the width breakpoint', (
+    tester,
+  ) async {
+    await _pumpApp(tester, _tablet, movieCount: 30);
+    final list = find.byType(ListView);
+    await tester.drag(list, const Offset(0, -530));
+    await tester.pumpAndSettle();
+    double offset() => tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)),
+        )
+        .position
+        .pixels;
+    final originalOffset = offset();
+    expect(originalOffset, greaterThan(0));
+    _resize(tester, _phone);
+    await tester.pumpAndSettle();
+    expect(offset(), originalOffset);
+    _resize(tester, _tablet);
+    await tester.pumpAndSettle();
+    expect(offset(), originalOffset);
+  });
+
   testWidgets('Close and Back clear the movie shown beside the list', (
     tester,
   ) async {
@@ -170,7 +193,11 @@ void _resize(WidgetTester tester, Size size) {
   tester.view.devicePixelRatio = 1;
 }
 
-Future<GoRouter> _pumpApp(WidgetTester tester, Size size) async {
+Future<GoRouter> _pumpApp(
+  WidgetTester tester,
+  Size size, {
+  int movieCount = 1,
+}) async {
   _resize(tester, size);
   addTearDown(tester.view.reset);
   const app = ViewTrackerApp();
@@ -178,7 +205,7 @@ Future<GoRouter> _pumpApp(WidgetTester tester, Size size) async {
     ProviderScope(
       overrides: [
         settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
-        movieRepositoryProvider.overrideWithValue(_MovieRepository()),
+        movieRepositoryProvider.overrideWithValue(_MovieRepository(movieCount)),
         libraryRepositoryProvider.overrideWithValue(_LibraryRepository()),
       ],
       child: app,
@@ -190,11 +217,19 @@ Future<GoRouter> _pumpApp(WidgetTester tester, Size size) async {
 }
 
 class _MovieRepository implements MovieRepository {
-  static const _page = MoviePage(
+  _MovieRepository(this.movieCount);
+
+  final int movieCount;
+
+  MoviePage get _page => MoviePage(
     page: 1,
     totalPages: 1,
-    totalResults: 1,
-    results: [_popular],
+    totalResults: movieCount,
+    results: [
+      _popular,
+      for (var i = 1; i < movieCount; i++)
+        Movie.fromJson({'id': 100 + i, 'title': 'Popular movie $i'}),
+    ],
   );
 
   @override
