@@ -11,6 +11,8 @@ class MovieListItem extends StatelessWidget {
     required this.movie,
     required this.onTap,
     this.status,
+    this.personalRating,
+    this.note,
     this.selected = false,
   });
 
@@ -19,6 +21,8 @@ class MovieListItem extends StatelessWidget {
 
   /// Library status to show under the rating, if any.
   final LibraryStatus? status;
+  final int? personalRating;
+  final String? note;
 
   /// `true` when this movie is open in the details pane beside the list.
   final bool selected;
@@ -77,7 +81,9 @@ class MovieListItem extends StatelessWidget {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          movie.voteAverage.toStringAsFixed(1),
+                          status == null
+                              ? movie.voteAverage.toStringAsFixed(1)
+                              : 'TMDB rating ${movie.voteAverage.toStringAsFixed(1)}',
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.labelLarge,
                         ),
@@ -101,6 +107,15 @@ class MovieListItem extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ],
+                  if (personalRating case final rating?) ...[
+                    const SizedBox(height: 8),
+                    Text('Your rating $rating/10', style: textTheme.labelLarge),
+                  ],
+                  if (note case final note? when note.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text('Your note', style: textTheme.labelLarge),
+                    Text(note, style: textTheme.bodyMedium),
                   ],
                 ],
               ),

@@ -106,6 +106,8 @@ class _LibraryList extends StatelessWidget {
           key: ValueKey(item.movie.id),
           movie: item.movie,
           status: item.status,
+          personalRating: item.personalRating,
+          note: item.note,
           selected: item.movie.id == selectedId,
           onTap: () => onOpen(item.movie),
         );

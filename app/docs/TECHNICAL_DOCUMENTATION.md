@@ -7,8 +7,8 @@ ViewTracker is a Flutter Android application. TMDB supplies catalog metadata ove
 | Route | Implemented behavior |
 | --- | --- |
 | `/home` | Lazy, paginated Popular feed with offline cache, pull-to-refresh, and a Filter & sort sheet. Discover filters include genres, year, upcoming releases, ratings, runtime, release types, language, region, credits, keywords, and streaming availability. |
-| `/search` | Paginated title search with a 350 ms debounce. The previous results stay visible while typing and during the next request. Stale responses are ignored. |
-| `/library` | Reactive list of saved movies with All, Watched, Plan to Watch, and Dropped filters. Entries sort by most recent update and then title. |
+| `/home/search` | Title search from the Home app bar with a 350 ms debounce. The previous results stay visible while typing and during the next request. Stale responses are ignored. |
+| `/library` | Reactive list of saved movies with All, Watched, Plan to Watch, and Dropped filters. Entries show the saved personal rating and full note when present, and sort by most recent update and then title. |
 | `/movies/:id` | Poster, synopsis, dates, runtime, genres, and TMDB rating. The summary stays available if the detail request fails. Status controls save or remove the movie. |
 | `/movies/:id/edit` | Create or edit status, favorite, optional integer rating from 1 to 10, and optional note up to 500 characters. Clearing an optional field clears its stored value. Saved entries load and edit locally. |
 | `/settings` | System, Light, and Dark theme choices, opt-in daily background refresh and reminders, manual refresh, and About with TMDB attribution. |
@@ -17,7 +17,7 @@ Planned features include separate Trending and Now Playing feeds, search-specifi
 
 ## Navigation, lifecycle and presentation
 
-`lib/ui/app_router.dart` uses a `StatefulShellRoute` and indexed navigators for the four bottom tabs. Movie details and editor routes validate a numeric TMDB ID and open above the tabs. Back restores the previous route. `MovieListDetail` measures available width and shows a separate details pane at 600 dp and above. The list stays mounted across the breakpoint. Each tab retains its selected movie in Riverpod, and the editor keeps its controllers and unsaved draft across rotation.
+`lib/ui/app_router.dart` uses a `StatefulShellRoute` and indexed navigators for the Home, Library, and Settings tabs. Movie details and editor routes validate a numeric TMDB ID and open above the tabs. Back restores the previous route. `MovieListDetail` measures available width and shows a separate details pane at 600 dp and above. The list stays mounted across the breakpoint. Each tab retains its selected movie in Riverpod, and the editor keeps its controllers and unsaved draft across rotation.
 
 Home uses `AppLifecycleListener` to recheck the active query when it is at least one hour old. Failed and cached loads can retry on resume after one minute. Active refreshes and pagination suppress duplicate resume requests. The listener and text controllers are disposed with their screens.
 

@@ -163,7 +163,7 @@ void main() {
     await tester.tap(find.text('Popular Movie'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.byTooltip('Search movies'));
     await tester.pumpAndSettle();
     expect(find.text('Select a movie to see its details'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'popular');
