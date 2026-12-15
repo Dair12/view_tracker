@@ -8,7 +8,7 @@ ViewTracker is a Flutter Android application. TMDB supplies catalog metadata ove
 | --- | --- |
 | `/home` | Lazy, paginated Popular feed with offline cache, pull-to-refresh, and a Filter & sort sheet. Discover filters include genres, year, upcoming releases, ratings, runtime, release types, language, region, credits, keywords, and streaming availability. |
 | `/home/search` | Title search from the Home app bar with a 350 ms debounce. The previous results stay visible while typing and during the next request. Stale responses are ignored. |
-| `/library` | Reactive list of saved movies with All, Watched, Plan to Watch, and Dropped filters. Entries sort by most recent update and then title. |
+| `/library` | Reactive list of saved movies with All, Watched, Plan to Watch, and Dropped filters. Entries show the saved personal rating and full note when present, and sort by most recent update and then title. |
 | `/movies/:id` | Poster, synopsis, dates, runtime, genres, and TMDB rating. The summary stays available if the detail request fails. Status controls save or remove the movie. |
 | `/movies/:id/edit` | Create or edit status, favorite, optional integer rating from 1 to 10, and optional note up to 500 characters. Clearing an optional field clears its stored value. Saved entries load and edit locally. |
 | `/settings` | System, Light, and Dark theme choices, opt-in daily background refresh and reminders, manual refresh, and About with TMDB attribution. |
