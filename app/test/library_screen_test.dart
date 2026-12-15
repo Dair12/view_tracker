@@ -81,6 +81,41 @@ void main() {
     expect(find.text('Popular Movie'), findsOneWidget);
   });
 
+  testWidgets('Library shows and updates saved notes and personal ratings', (
+    tester,
+  ) async {
+    final library = _LibraryRepository()
+      ..save(
+        _popular,
+        LibraryStatus.watched,
+        personalRating: 9,
+        note: 'Watch again next summer.',
+      );
+    await _pumpApp(tester, library);
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TMDB rating 7.5'), findsOneWidget);
+    expect(find.text('Your rating 9/10'), findsOneWidget);
+    expect(find.text('Watch again next summer.'), findsOneWidget);
+
+    library.save(
+      _popular,
+      LibraryStatus.watched,
+      personalRating: 8,
+      note: 'Keep this for movie night.',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Your rating 8/10'), findsOneWidget);
+    expect(find.text('Keep this for movie night.'), findsOneWidget);
+    expect(find.text('Watch again next summer.'), findsNothing);
+
+    library.save(_popular, LibraryStatus.watched);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your rating'), findsNothing);
+    expect(find.text('Your note'), findsNothing);
+  });
+
   testWidgets('A library row opens details and updates when it changes', (
     tester,
   ) async {
@@ -184,12 +219,19 @@ class _LibraryRepository extends Fake implements LibraryRepository {
   var _clock = DateTime(2026);
   bool fail = false;
 
-  void save(Movie movie, LibraryStatus status) {
+  void save(
+    Movie movie,
+    LibraryStatus status, {
+    int? personalRating,
+    String? note,
+  }) {
     _clock = _clock.add(const Duration(minutes: 1));
     _items[movie.id] = LibraryItem(
       movie: movie,
       status: status,
       favorite: false,
+      personalRating: personalRating,
+      note: note,
       updatedAt: _clock,
     );
     _changes.add(null);
