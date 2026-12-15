@@ -80,8 +80,10 @@ void main() {
     expect(_rowTitles(tester), ['Arrival']);
     expect(_rowText('Plan to Watch'), findsOneWidget);
 
-    // Screen 4, Search: type a title and open the result.
-    await tester.tap(find.text('Search'));
+    // Screen 4, Search: open it from Home and type a title.
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search movies'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'dune');
     await tester.pump(const Duration(milliseconds: 350));

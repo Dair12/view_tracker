@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/movie.dart';
@@ -86,6 +87,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         appBar: AppBar(
           title: const Text('ViewTracker'),
           actions: [
+            IconButton(
+              tooltip: 'Search movies',
+              icon: const Icon(Icons.search),
+              onPressed: () => context.pushNamed('movieSearch'),
+            ),
             IconButton(
               tooltip: 'Filter and sort movies',
               icon: const Icon(Icons.tune),

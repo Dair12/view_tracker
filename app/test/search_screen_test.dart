@@ -132,7 +132,7 @@ Future<void> _openSearch(WidgetTester tester, _MovieRepository movies) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Search'));
+  await tester.tap(find.byTooltip('Search movies'));
   await tester.pumpAndSettle();
 }
 

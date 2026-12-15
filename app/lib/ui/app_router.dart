@@ -17,6 +17,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/home',
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/home'),
+      GoRoute(path: '/search', redirect: (_, _) => '/home/search'),
       // Each tab keeps its own back stack and scroll position.
       StatefulShellRoute(
         builder: (_, _, navigationShell) =>
@@ -26,12 +27,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+              GoRoute(
+                path: '/home',
+                builder: (_, _) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'search',
+                    name: 'movieSearch',
+                    builder: (_, _) => const SearchScreen(),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -115,11 +121,6 @@ class _AppShell extends StatelessWidget {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.search_outlined),
-            selectedIcon: Icon(Icons.search),
-            label: 'Search',
           ),
           NavigationDestination(
             icon: Icon(Icons.video_library_outlined),

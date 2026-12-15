@@ -60,8 +60,10 @@ class MovieListDetail extends ConsumerWidget {
             ref.read(provider) != null &&
             // Hidden tabs are kept alive with their tickers off.
             TickerMode.valuesOf(context).enabled &&
+            // A different page can be open in the active tab.
+            ModalRoute.isCurrentOf(context) == true &&
             // Something (e.g. the filter sheet) is open above the tabs.
-            !GoRouter.of(context).canPop();
+            !Navigator.of(context, rootNavigator: true).canPop();
         if (handle) notifier.clear();
         return handle;
       },

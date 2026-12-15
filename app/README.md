@@ -5,7 +5,7 @@ ViewTracker is an Android Flutter app for discovering movies and keeping a perso
 ## Stack
 
 - Flutter and Dart provide the UI and type-safe models. Material 3 uses a custom seeded color scheme and supports system, light, and dark themes.
-- Riverpod owns feature state and injects repositories. go_router preserves the navigation stacks of the Home, Search, Library, and Settings tabs.
+- Riverpod owns feature state and injects repositories. go_router preserves the navigation stacks of the Home, Library, and Settings tabs. Search opens from Home.
 - Dio, Retrofit, and json_serializable provide typed TMDB requests and DTOs.
 - Drift and SQLite store movies, the Popular feed, and library entries. SharedPreferences stores theme and background-refresh preferences. Cached Network Image handles poster caching.
 - Android WorkManager refreshes Popular and can post a Plan to Watch reminder through flutter_local_notifications.
