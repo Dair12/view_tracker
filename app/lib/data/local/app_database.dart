@@ -89,6 +89,10 @@ class AppDatabase extends _$AppDatabase {
               // The app and the background task use the database at the
               // same time; they share one connection instead of competing.
               native: const DriftNativeOptions(shareAcrossIsolates: true),
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
+              ),
             ),
       );
 

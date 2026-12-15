@@ -109,6 +109,7 @@ void main() {
         overrides: [
           settingsRepositoryProvider.overrideWithValue(settings),
           backgroundSchedulerProvider.overrideWithValue(scheduler),
+          backgroundSyncAvailableProvider.overrideWithValue(true),
           notificationServiceProvider.overrideWithValue(notifications),
           movieRepositoryProvider.overrideWithValue(_MovieRepository()),
         ],
@@ -139,6 +140,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(scheduler.calls, ['schedule', 'runNow', 'cancel']);
     expect(tester.widget<ListTile>(runNow).enabled, isFalse);
+  });
+
+  testWidgets('Settings explains when Android background work is unavailable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(settings),
+          backgroundSyncAvailableProvider.overrideWithValue(false),
+          movieRepositoryProvider.overrideWithValue(_MovieRepository()),
+        ],
+        child: const ViewTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Daily refresh and reminders are available on Android.'),
+      findsOneWidget,
+    );
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.text('Run now'), findsNothing);
   });
 }
 

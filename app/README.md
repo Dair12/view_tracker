@@ -30,9 +30,17 @@ flutter run --dart-define-from-file=env.json
 
 The app sends the token as a Bearer header to TMDB API v3. Settings includes TMDB attribution. A local build embeds the token, so use the intended token for the distribution. [TMDB API and attribution](https://developer.themoviedb.org/docs/faq)
 
+### Run in Chrome
+
+```sh
+flutter run --dart-define-from-file=env.json -d chrome --web-port=8751
+```
+
+The browser stores its own SQLite database and theme settings. To reuse the same browser profile and origin across development sessions, run `flutter run --dart-define-from-file=env.json -d web-server --web-port=8751` and open `http://localhost:8751` in your usual Chrome profile. Daily background refresh and reminders are available on Android.
+
 ## Screenshots
 
-Light and dark mode screenshots are pending capture from a running Android build. The Chrome test runner exercises Flutter widgets, while this repository currently targets Android for standalone builds.
+Light and dark mode screenshots are pending capture from a running Android build. Chrome is also supported for local development.
 
 ## Verification
 
