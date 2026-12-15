@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/theme_preference.dart';
+import '../../di/providers.dart';
 import 'background_sync_notifier.dart';
 import 'theme_notifier.dart';
 import 'theme_preference_ui.dart';
@@ -23,7 +24,9 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(themePreferenceProvider);
-    final syncEnabled = ref.watch(backgroundSyncProvider);
+    final backgroundAvailable = ref.watch(backgroundSyncAvailableProvider);
+    final syncEnabled =
+        backgroundAvailable && ref.watch(backgroundSyncProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -53,29 +56,36 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const _SectionHeader('Background'),
-          SwitchListTile(
-            secondary: const Icon(Icons.sync),
-            title: const Text('Daily refresh and reminders'),
-            subtitle: const Text(
-              'Once a day, when online and the battery is not low: '
-              'updates Popular movies and reminds you about Plan to Watch.',
+          if (backgroundAvailable) ...[
+            SwitchListTile(
+              secondary: const Icon(Icons.sync),
+              title: const Text('Daily refresh and reminders'),
+              subtitle: const Text(
+                'Once a day, when online and the battery is not low: '
+                'updates Popular movies and reminds you about Plan to Watch.',
+              ),
+              value: syncEnabled,
+              onChanged: (enabled) => _report(
+                context,
+                ref.read(backgroundSyncProvider.notifier).setEnabled(enabled),
+              ),
             ),
-            value: syncEnabled,
-            onChanged: (enabled) => _report(
-              context,
-              ref.read(backgroundSyncProvider.notifier).setEnabled(enabled),
+            ListTile(
+              leading: const Icon(Icons.play_circle_outline),
+              title: const Text('Run now'),
+              subtitle: const Text('Start the background refresh right away'),
+              enabled: syncEnabled,
+              onTap: () => _report(
+                context,
+                ref.read(backgroundSyncProvider.notifier).runNow(),
+              ),
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.play_circle_outline),
-            title: const Text('Run now'),
-            subtitle: const Text('Start the background refresh right away'),
-            enabled: syncEnabled,
-            onTap: () => _report(
-              context,
-              ref.read(backgroundSyncProvider.notifier).runNow(),
+          ] else
+            const ListTile(
+              title: Text(
+                'Daily refresh and reminders are available on Android.',
+              ),
             ),
-          ),
           const _SectionHeader('About'),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

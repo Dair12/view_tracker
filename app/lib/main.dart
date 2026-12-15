@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +17,7 @@ Future<void> main() async {
   // flashes light on launch.
   final preferences = await SharedPreferences.getInstance();
   // Tells WorkManager which function runs the background tasks.
-  await Workmanager().initialize(callbackDispatcher);
+  if (!kIsWeb) await Workmanager().initialize(callbackDispatcher);
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],

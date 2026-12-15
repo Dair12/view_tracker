@@ -2,7 +2,7 @@
 
 ## Scope and routes
 
-ViewTracker is a Flutter Android application. TMDB supplies catalog metadata over HTTPS. Drift and SQLite store cached movie data and the personal library. SharedPreferences stores the theme and background-refresh preference. The app has no separate backend or user accounts.
+ViewTracker is a Flutter application for Android and local Chrome development. TMDB supplies catalog metadata over HTTPS. Drift and SQLite store cached movie data and the personal library. SharedPreferences stores the theme and background-refresh preference. The app has no separate backend or user accounts.
 
 | Route | Implemented behavior |
 | --- | --- |
@@ -43,11 +43,17 @@ Discover's upcoming modes use the device calendar and TMDB primary release dates
 
 The default Popular query shows page one from Drift while the initial TMDB request runs. `CachedMovieRepository` writes successful Popular results transactionally and reads them back from Drift. Page-one refresh replaces the feed and invalidates its old later pages. On connection failure, Home uses any saved page and labels it with its cache timestamp. A fresh installation needs one successful request before offline browsing. This is cache-first display with API-to-database updates for Popular. Search and filtered Discover remain online queries. Settings persist `theme_mode` and `background_refresh_enabled`.
 
+### Chrome storage
+
+`AppDatabase` uses Drift's WebAssembly backend in Chrome. The matching SQLite module and Drift worker are served by the app from `web/`, and browser data is scoped to the origin. The native database path and isolate configuration continue to apply on Android. [Drift web setup](https://drift.simonbinder.eu/platforms/web/)
+
 ## Background work
 
 `lib/background/background_scheduler.dart` schedules unique periodic work every 24 hours with connected-network and battery-not-low constraints. WorkManager chooses the execution time. **Run now** enqueues a one-off constrained request. Switching refresh off cancels both names.
 
 The Android entry point in `lib/background/background_sync.dart` is registered with `@pragma('vm:entry-point')`. It uses its own provider container and awaits database close when done. Drift shares the database connection across isolates. `runDailySync` refreshes Popular page one through the cache repository and can post a Plan to Watch reminder if the library has planned titles. A cached fallback tells WorkManager to retry. Android 13+ notification permission is requested at opt-in. A denied reminder permission still allows catalog refresh.
+
+Chrome skips WorkManager initialization and displays the Android availability of reminders in Settings.
 
 ## Build and verification
 

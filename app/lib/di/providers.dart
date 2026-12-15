@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,6 +67,9 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 final notificationServiceProvider = Provider<NotificationService>((ref) {
   return LocalNotificationService();
 });
+
+/// Whether this build exposes the Android background controls.
+final backgroundSyncAvailableProvider = Provider<bool>((ref) => !kIsWeb);
 
 /// Schedules and cancels the daily background refresh.
 final backgroundSchedulerProvider = Provider<BackgroundScheduler>((ref) {
