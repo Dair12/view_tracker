@@ -16,6 +16,7 @@ import 'package:view_tracker/main.dart';
 import 'fakes/fake_settings_repository.dart';
 
 import 'package:view_tracker/ui/home/home_notifier.dart';
+import 'package:view_tracker/ui/widgets/pill_selector.dart';
 
 void main() {
   test(
@@ -79,16 +80,12 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '2025');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Most popular'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Oldest releases').last);
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Oldest releases'));
+    await tester.tap(find.text('Oldest releases'));
+    await tester.ensureVisible(find.text('Popular movies only'));
     await tester.tap(find.text('Popular movies only'));
-    final includeUpcoming = find.text('Include upcoming');
-    await tester.ensureVisible(includeUpcoming);
-    await tester.tap(includeUpcoming);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Upcoming only').last);
+    await tester.ensureVisible(find.text('Only'));
+    await tester.tap(find.text('Only'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Drama'));
     await tester.tap(find.text('Drama'));
@@ -124,11 +121,22 @@ void main() {
       ),
     ]);
     expect(find.text('Movie 1'), findsOneWidget);
+    // Home names the order and counts the changes: order, year, popular
+    // only, upcoming, two genres and one advanced field.
+    expect(find.text('Oldest releases'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
 
     await tester.tap(filters);
     await tester.pumpAndSettle();
     expect(find.text('2025'), findsOneWidget);
-    expect(find.text('Upcoming only'), findsOneWidget);
+    expect(
+      tester
+          .widget<PillSelector<UpcomingMovies>>(
+            find.byType(PillSelector<UpcomingMovies>),
+          )
+          .selected,
+      UpcomingMovies.only,
+    );
     expect(
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
       isTrue,
@@ -138,6 +146,7 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(find.text('Movie 42'), findsOneWidget);
+    expect(find.text('Most popular'), findsOneWidget);
     expect(repository.requests, hasLength(1));
   });
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/movie.dart';
 import '../movie_details/movie_details_screen.dart';
+import '../widgets/message_view.dart';
 import 'selected_movie_notifier.dart';
 
 /// Builds a tab's list. [selectedId] is the movie open beside the list, if
@@ -85,7 +86,12 @@ class MovieListDetail extends ConsumerWidget {
               child: HeroMode(
                 enabled: false,
                 child: selected == null
-                    ? const _NoSelection()
+                    ? const Scaffold(
+                        body: MessageView(
+                          icon: Icons.movie_outlined,
+                          title: 'Select a movie to see its details',
+                        ),
+                      )
                     : MovieDetailsScreen(
                         key: ValueKey(selected.id),
                         movieId: selected.id,
@@ -96,38 +102,6 @@ class MovieListDetail extends ConsumerWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _NoSelection extends StatelessWidget {
-  const _NoSelection();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.movie_outlined,
-                size: 48,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Select a movie to see its details',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -9,8 +9,12 @@ import '../list_detail/movie_list_detail.dart';
 import '../list_detail/selected_movie_notifier.dart';
 import 'home_notifier.dart';
 import 'home_state.dart';
+import '../widgets/app_logo.dart';
+import '../widgets/message_view.dart';
 import '../widgets/movie_list_item.dart';
+import '../widgets/movie_list_skeleton.dart';
 import 'widgets/movie_filter_sheet.dart';
+import 'widgets/sort_bar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -85,30 +89,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       pane: MoviePane.home,
       builder: (context, selectedId, onOpen) => Scaffold(
         appBar: AppBar(
-          title: const Text('ViewTracker'),
+          title: const AppLogo(),
           actions: [
             IconButton(
               tooltip: 'Search movies',
               icon: const Icon(Icons.search),
               onPressed: () => context.pushNamed('movieSearch'),
             ),
-            IconButton(
-              tooltip: 'Filter and sort movies',
-              icon: const Icon(Icons.tune),
-              selectedIcon: const Badge(child: Icon(Icons.tune)),
-              isSelected: discovery != MovieDiscovery.defaults,
-              onPressed: () => _showFilters(context, discovery),
-            ),
+            const SizedBox(width: 4),
           ],
+          bottom: SortBar(
+            discovery: discovery,
+            height: SortBar.heightFor(context),
+            onTap: () => _showFilters(context, discovery),
+          ),
         ),
         body: RefreshIndicator(
           onRefresh: notifier.refresh,
           child: home.when(
             skipError: true,
             data: (state) => state.movies.isEmpty
-                ? _MessageView(
-                    child: Text(
-                      discovery == MovieDiscovery.defaults
+                ? _RefreshableMessage(
+                    child: MessageView(
+                      icon: Icons.movie_filter_outlined,
+                      title: discovery == MovieDiscovery.defaults
                           ? 'No movies found'
                           : 'No movies match these filters',
                     ),
@@ -120,14 +124,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     selectedId: selectedId,
                     onOpen: onOpen,
                   ),
-            error: (error, _) => _ErrorView(
-              message: error is MovieRepositoryException
-                  ? error.message
-                  : 'Something went wrong. Please try again.',
-              onRetry: () => ref.invalidate(provider),
+            error: (error, _) => _RefreshableMessage(
+              child: MessageView.error(
+                title: error is MovieRepositoryException
+                    ? error.message
+                    : 'Something went wrong. Please try again.',
+                onRetry: () => ref.invalidate(provider),
+              ),
             ),
             loading: () => preview == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const MovieListSkeleton()
                 : _MovieList(
                     key: ValueKey(discovery),
                     state: preview,
@@ -189,7 +195,6 @@ class _MovieList extends StatelessWidget {
       onNotification: _onNotification,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 8),
         // One extra row at the bottom for the loading / error / end footer.
         itemCount: movies.length + (refreshingCache ? 0 : 1),
         itemBuilder: (context, index) {
@@ -241,19 +246,17 @@ class _OfflineNotice extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Material(
-        color: colors.secondaryContainer,
+        color: colors.surfaceContainerHigh,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Icon(Icons.cloud_off, color: colors.onSecondaryContainer),
+              Icon(Icons.cloud_off, color: colors.onSurfaceVariant),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Offline. Showing movies saved $savedAt.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSecondaryContainer,
-                  ),
+                  style: theme.textTheme.bodyMedium,
                 ),
               ),
             ],
@@ -287,8 +290,8 @@ class _ListFooter extends StatelessWidget {
               color: theme.colorScheme.error,
             ),
           ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
             label: const Text('Retry'),
@@ -317,64 +320,17 @@ class _ListFooter extends StatelessWidget {
   }
 }
 
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return _MessageView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Centered content that still supports pull-to-refresh.
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.child});
+/// Fills the screen with [child] and still supports pull-to-refresh.
+class _RefreshableMessage extends StatelessWidget {
+  const _RefreshableMessage({required this.child});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: DefaultTextStyle.merge(
-                  style: Theme.of(context).textTheme.titleMedium,
-                  child: child,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
     );
   }
 }

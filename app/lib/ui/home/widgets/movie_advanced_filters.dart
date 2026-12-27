@@ -2,6 +2,43 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/models/movie_discover_option.dart';
 
+/// The fields of each group, line by line; short ones share a line.
+const _layout = <DiscoverOptionGroup, List<List<MovieDiscoverOption>>>{
+  DiscoverOptionGroup.release: [
+    [MovieDiscoverOption.releaseYear],
+    [MovieDiscoverOption.primaryFrom, MovieDiscoverOption.primaryTo],
+    [MovieDiscoverOption.releaseFrom, MovieDiscoverOption.releaseTo],
+    [MovieDiscoverOption.region, MovieDiscoverOption.releaseType],
+    [MovieDiscoverOption.language, MovieDiscoverOption.country],
+    [MovieDiscoverOption.locale, MovieDiscoverOption.excludedGenres],
+  ],
+  DiscoverOptionGroup.ratings: [
+    [MovieDiscoverOption.minRating, MovieDiscoverOption.maxRating],
+    [MovieDiscoverOption.minVotes, MovieDiscoverOption.maxVotes],
+    [MovieDiscoverOption.minRuntime, MovieDiscoverOption.maxRuntime],
+    [
+      MovieDiscoverOption.certification,
+      MovieDiscoverOption.certificationCountry,
+    ],
+    [
+      MovieDiscoverOption.minCertification,
+      MovieDiscoverOption.maxCertification,
+    ],
+  ],
+  DiscoverOptionGroup.credits: [
+    [MovieDiscoverOption.cast, MovieDiscoverOption.crew],
+    [MovieDiscoverOption.people],
+    [MovieDiscoverOption.companies],
+    [MovieDiscoverOption.excludedCompanies],
+    [MovieDiscoverOption.keywords, MovieDiscoverOption.excludedKeywords],
+  ],
+  DiscoverOptionGroup.availability: [
+    [MovieDiscoverOption.watchRegion, MovieDiscoverOption.providers],
+    [MovieDiscoverOption.excludedProviders],
+    [MovieDiscoverOption.monetization],
+  ],
+};
+
 class MovieAdvancedFilters extends StatelessWidget {
   const MovieAdvancedFilters({
     super.key,
@@ -46,7 +83,7 @@ class MovieAdvancedFilters extends StatelessWidget {
         r'^(flatrate|free|ads|rent|buy)([,|](flatrate|free|ads|rent|buy))*$',
       ).hasMatch(value),
     };
-    if (!valid) return 'Use ${_hint(option.valueType)}.';
+    if (!valid) return 'Use ${_expected(option.valueType)}.';
 
     return switch (option) {
       MovieDiscoverOption.certification ||
@@ -65,7 +102,14 @@ class MovieAdvancedFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final noteStyle = textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // Half-width fields are too narrow for enlarged text.
+    final oneColumn = MediaQuery.textScalerOf(context).scale(16) > 21;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -81,51 +125,70 @@ class MovieAdvancedFilters extends StatelessWidget {
           value: includeVideo,
           onChanged: onVideoChanged,
         ),
-        for (final group in DiscoverOptionGroup.values) ...[
-          const SizedBox(height: 16),
+        for (final MapEntry(key: group, value: lines) in _layout.entries) ...[
+          const SizedBox(height: 20),
           Text(switch (group) {
             DiscoverOptionGroup.release => 'Release, language and country',
             DiscoverOptionGroup.ratings =>
               'Ratings, runtime and certifications',
             DiscoverOptionGroup.credits => 'Credits, companies and keywords',
             DiscoverOptionGroup.availability => 'Streaming availability',
-          }, style: textTheme.titleMedium),
+          }, style: textTheme.titleSmall),
           if (group == DiscoverOptionGroup.credits)
-            const Text(
-              'Use TMDB IDs. A comma means all, and a pipe means any.',
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Use TMDB IDs. A comma means all, and a pipe means any.',
+                style: noteStyle,
+              ),
             ),
           if (group == DiscoverOptionGroup.release)
-            const Text(
-              'Release types: 1 premiere, 2 limited theatrical, 3 theatrical, 4 digital, 5 physical, 6 TV.',
-            ),
-          for (final option in MovieDiscoverOption.values.where(
-            (option) => option.group == group,
-          ))
             Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: TextFormField(
-                controller: controllers[option],
-                decoration: InputDecoration(
-                  labelText: option.label,
-                  hintText: _hint(option.valueType),
-                  errorMaxLines: 2,
-                ),
-                keyboardType: switch (option.valueType) {
-                  DiscoverValue.year ||
-                  DiscoverValue.count => TextInputType.number,
-                  DiscoverValue.rating => const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  DiscoverValue.date => TextInputType.datetime,
-                  _ => TextInputType.text,
-                },
-                validator: (input) => _validate(option, input),
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Release types: 1 premiere, 2 limited theatrical, 3 theatrical, 4 digital, 5 physical, 6 TV.',
+                style: noteStyle,
               ),
+            ),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: oneColumn
+                  ? Column(
+                      spacing: 8,
+                      children: [for (final option in line) _field(option)],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        for (final option in line)
+                          Expanded(child: _field(option)),
+                      ],
+                    ),
             ),
         ],
       ],
     );
   }
+
+  Widget _field(MovieDiscoverOption option) => TextFormField(
+    controller: controllers[option],
+    decoration: InputDecoration(
+      labelText: option.label,
+      hintText: _example(option.valueType),
+      errorMaxLines: 3,
+    ),
+    keyboardType: switch (option.valueType) {
+      DiscoverValue.year || DiscoverValue.count => TextInputType.number,
+      DiscoverValue.rating => const TextInputType.numberWithOptions(
+        decimal: true,
+      ),
+      DiscoverValue.date => TextInputType.datetime,
+      _ => TextInputType.text,
+    },
+    validator: (input) => _validate(option, input),
+  );
 }
 
 bool _validDate(String value) {
@@ -135,7 +198,23 @@ bool _validDate(String value) {
       date.toIso8601String().startsWith('${value}T');
 }
 
-String? _hint(DiscoverValue type) => switch (type) {
+/// Short example shown inside an empty field.
+String? _example(DiscoverValue type) => switch (type) {
+  DiscoverValue.text => null,
+  DiscoverValue.countryCode => 'US',
+  DiscoverValue.languageCode => 'en',
+  DiscoverValue.locale => 'en-US',
+  DiscoverValue.year => 'Four-digit year',
+  DiscoverValue.date => 'YYYY-MM-DD',
+  DiscoverValue.rating => '0 to 10',
+  DiscoverValue.count => 'Any',
+  DiscoverValue.ids => '12|18',
+  DiscoverValue.releaseTypes => '2|3',
+  DiscoverValue.monetization => 'flatrate, free, ads, rent or buy',
+};
+
+/// What a valid value looks like, for the message "Use ...".
+String? _expected(DiscoverValue type) => switch (type) {
   DiscoverValue.text => null,
   DiscoverValue.countryCode => 'a country code such as US',
   DiscoverValue.languageCode => 'a language code such as en',

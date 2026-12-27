@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,8 +12,10 @@ import '../../data/models/movie_genre.dart';
 import '../../data/repository/library_repository.dart';
 import '../../data/repository/movie_repository.dart';
 import '../../di/providers.dart';
-import '../library/library_status_icon.dart';
+import '../library/library_status_selector.dart';
+import '../theme/app_colors.dart';
 import '../widgets/movie_poster.dart';
+import '../widgets/pill.dart';
 import 'movie_details_provider.dart';
 
 class MovieDetailsScreen extends ConsumerWidget {
@@ -35,9 +40,11 @@ class MovieDetailsScreen extends ConsumerWidget {
     final movie = details.value ?? summary;
     final error = details.error;
     final onClose = this.onClose;
+    final gutter = onClose == null ? 16.0 : 24.0;
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 4,
         leading: onClose != null
             ? IconButton(
                 tooltip: 'Close details',
@@ -55,9 +62,9 @@ class MovieDetailsScreen extends ConsumerWidget {
               ),
         title: const Text('Movie details'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4),
+          preferredSize: const Size.fromHeight(3),
           child: SizedBox(
-            height: 4,
+            height: 3,
             child: details.isLoading
                 ? const LinearProgressIndicator(
                     semanticsLabel: 'Loading movie details',
@@ -66,11 +73,14 @@ class MovieDetailsScreen extends ConsumerWidget {
           ),
         ),
       ),
+      bottomNavigationBar: movie == null
+          ? null
+          : _EntryBar(movie: movie, gutter: gutter),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
           key: PageStorageKey('movie-details-$movieId'),
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
@@ -106,6 +116,7 @@ class _MovieDescription extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
     final movie = this.movie;
     final details = movie is MovieDetail ? movie : null;
     final date = movie.releaseDateTime;
@@ -117,60 +128,125 @@ class _MovieDescription extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(child: MoviePoster(movie: movie, width: 152)),
-        const SizedBox(height: 24),
+        DefaultTextStyle.merge(
+          style: textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          child: Wrap(
+            children: [
+              Text(
+                date == null
+                    ? 'Release date unavailable'
+                    : 'Released ${MaterialLocalizations.of(context).formatFullDate(date)}',
+              ),
+              if (details != null) ...[
+                const ExcludeSemantics(child: Text(' · ')),
+                Text(
+                  runtime != null && runtime > 0
+                      ? '$runtime min'
+                      : 'Runtime unavailable',
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
         Semantics(
           header: true,
-          child: Text(movie.title, style: theme.textTheme.headlineMedium),
+          child: Text(movie.title, style: textTheme.headlineMedium),
         ),
-        const SizedBox(height: 12),
-        Text(
-          date == null
-              ? 'Release date unavailable'
-              : 'Released ${MaterialLocalizations.of(context).formatFullDate(date)}',
-        ),
-        if (details != null)
-          Text(
-            runtime != null && runtime > 0
-                ? '$runtime min'
-                : 'Runtime unavailable',
+        if (genres.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [for (final genre in genres) Pill(label: genre.name)],
           ),
-        Text(
-          rating > 0
+        ],
+        const SizedBox(height: 14),
+        _PosterStage(movie: movie),
+        const SizedBox(height: 14),
+        Pill.rating(
+          context,
+          label: rating > 0
               ? 'TMDB rating ${rating.toStringAsFixed(1)} / 10'
               : 'Not yet rated on TMDB',
         ),
-        if (genres.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final genre in genres) Chip(label: Text(genre.name)),
-            ],
-          ),
-        ],
-        const SizedBox(height: 24),
-        _LibraryStatusSelector(movie: movie),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
+        _LibraryStatusSection(movie: movie),
+        const SizedBox(height: 16),
         Semantics(
           header: true,
-          child: Text('Synopsis', style: theme.textTheme.titleLarge),
+          child: Text('Synopsis', style: textTheme.titleSmall),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Text(
           synopsis.isEmpty ? 'No synopsis available.' : synopsis,
-          style: theme.textTheme.bodyLarge,
+          style: textTheme.bodyLarge?.copyWith(
+            fontSize: 15.5,
+            color: AppColors.of(context).bodyText,
+          ),
         ),
       ],
     );
   }
 }
 
+/// The poster in front of a blurred, stretched copy of itself.
+class _PosterStage extends StatelessWidget {
+  const _PosterStage({required this.movie});
+
+  final Movie movie;
+
+  @override
+  Widget build(BuildContext context) {
+    final posterUrl = movie.posterUrl;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        child: SizedBox(
+          width: double.infinity,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (posterUrl != null)
+                Positioned.fill(
+                  child: ExcludeSemantics(
+                    // The blur is drawn once and reused while scrolling.
+                    child: RepaintBoundary(
+                      child: ImageFiltered(
+                        imageFilter: ImageFilter.blur(
+                          sigmaX: 24,
+                          sigmaY: 24,
+                          tileMode: TileMode.clamp,
+                        ),
+                        child: CachedNetworkImage(
+                          imageUrl: posterUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => const SizedBox.shrink(),
+                          errorWidget: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                child: MoviePoster(movie: movie, width: 158),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Lets the user save the movie as Watched, Plan to Watch or Dropped.
 /// Tapping the selected status again removes the movie from the library.
-class _LibraryStatusSelector extends ConsumerWidget {
-  const _LibraryStatusSelector({required this.movie});
+class _LibraryStatusSection extends ConsumerWidget {
+  const _LibraryStatusSection({required this.movie});
 
   final Movie movie;
 
@@ -186,69 +262,31 @@ class _LibraryStatusSelector extends ConsumerWidget {
           header: true,
           child: Text(
             'My library',
-            style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<LibraryStatus>(
-            direction:
-                MediaQuery.textScalerOf(context).scale(14) > 18 ||
-                    MediaQuery.sizeOf(context).width < 340
-                ? Axis.vertical
-                : Axis.horizontal,
-            style: const ButtonStyle(
-              minimumSize: WidgetStatePropertyAll(Size(48, 48)),
-            ),
-
-            segments: [
-              for (final option in LibraryStatus.values)
-                ButtonSegment(
-                  value: option,
-                  icon: Icon(option.icon),
-                  label: Text(option.label, textAlign: TextAlign.center),
-                ),
-            ],
-            selected: {?status},
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            // Wait for the first database read so the buttons never show a
-            // wrong state.
-            onSelectionChanged: saved.hasValue || saved.hasError
-                ? (selection) => _onSelectionChanged(context, ref, selection)
-                : null,
-          ),
-        ),
-        TextButton.icon(
-          onPressed: () => context.pushNamed(
-            'editLibraryEntry',
-            pathParameters: {'id': movie.id.toString()},
-            extra: movie,
-          ),
-          icon: const Icon(Icons.edit_outlined),
-          label: AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            child: Text(
-              status == null ? 'Add library entry' : 'Edit library entry',
-              key: ValueKey(status != null),
-            ),
-          ),
+        LibraryStatusSelector(
+          selected: status,
+          // Wait for the first database read so the buttons never show a
+          // wrong state.
+          onSelected: saved.hasValue || saved.hasError
+              ? (tapped) =>
+                    _change(context, ref, tapped == status ? null : tapped)
+              : null,
         ),
       ],
     );
   }
 
-  Future<void> _onSelectionChanged(
+  /// Saves the movie with [status], or removes it when `null`.
+  Future<void> _change(
     BuildContext context,
     WidgetRef ref,
-    Set<LibraryStatus> selection,
+    LibraryStatus? status,
   ) async {
     final repository = ref.read(libraryRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
-    final status = selection.firstOrNull;
 
     String message;
     try {
@@ -269,6 +307,67 @@ class _LibraryStatusSelector extends ConsumerWidget {
   }
 }
 
+/// Opens the entry editor; stays at the bottom while the page scrolls.
+class _EntryBar extends ConsumerWidget {
+  const _EntryBar({required this.movie, required this.gutter});
+
+  final Movie movie;
+  final double gutter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final saved = ref.watch(libraryStatusProvider(movie.id)).value != null;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: gutter, vertical: 10),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  alignment: AlignmentDirectional.centerStart,
+                ),
+                onPressed: () => context.pushNamed(
+                  'editLibraryEntry',
+                  pathParameters: {'id': movie.id.toString()},
+                  extra: movie,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit_outlined, size: 20),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 200),
+                        child: Text(
+                          saved ? 'Edit library entry' : 'Add library entry',
+                          key: ValueKey(saved),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DetailsError extends StatelessWidget {
   const _DetailsError({required this.message, required this.onRetry});
 
@@ -278,27 +377,35 @@ class _DetailsError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
+      padding: const EdgeInsets.only(bottom: 14),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline, color: colors.error),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(message, style: theme.textTheme.bodyMedium),
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
-        ],
+        ),
       ),
     );
   }

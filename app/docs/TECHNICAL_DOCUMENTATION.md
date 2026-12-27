@@ -21,7 +21,7 @@ Planned features include separate Trending and Now Playing feeds, search-specifi
 
 Home uses `AppLifecycleListener` to recheck the active query when it is at least one hour old. Failed and cached loads can retry on resume after one minute. Active refreshes and pagination suppress duplicate resume requests. The listener and text controllers are disposed with their screens.
 
-`AppTheme` uses a custom `ColorScheme.fromSeed` for Material 3 light and dark modes and standard padded touch targets. Shared poster Hero tags animate the phone list-to-details transition. The entry action animates as the saved status changes and respects reduced motion. Status controls stack at increased text scaling. Posters use `cached_network_image` with semantic labels and loading, missing-image, and failed-image placeholders.
+`AppTheme` defines the Material 3 light and dark `ColorScheme`s, the Reddit Sans text theme and the component themes, with standard padded touch targets. `AppColors` is a theme extension for the few colors that have no Material role. Shared pieces (`Pill`, `PillSelector`, `MessageView`, `AppLogo`) live in `lib/ui/widgets`. Shared poster Hero tags animate the phone list-to-details transition. The entry action animates as the saved status changes and respects reduced motion. Status controls stack when they do not fit in one row, for example at increased text scaling. Posters use `cached_network_image` with semantic labels and loading, missing-image, and failed-image placeholders.
 
 ## State and API
 

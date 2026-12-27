@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/movie.dart';
 import '../list_detail/movie_list_detail.dart';
 import '../list_detail/selected_movie_notifier.dart';
+import '../widgets/message_view.dart';
 import '../widgets/movie_list_item.dart';
 import 'search_notifier.dart';
 import 'search_state.dart';
@@ -40,6 +41,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final state = ref.watch(searchProvider);
     final notifier = ref.read(searchProvider.notifier);
     final showProgressBar = state.isLoading && state.movies.isNotEmpty;
@@ -48,45 +50,37 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       pane: MoviePane.search,
       builder: (context, selectedId, onOpen) => Scaffold(
         appBar: AppBar(
-          title: TextField(
-            controller: _controller,
-            textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              hintText: 'Search movies',
-              border: InputBorder.none,
+          titleSpacing: 0,
+          toolbarHeight: 60,
+          shape: Border(bottom: BorderSide(color: colors.outlineVariant)),
+          title: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            child: _SearchField(
+              controller: _controller,
+              onChanged: notifier.onQueryChanged,
+              onClear: state.query.isEmpty ? null : _clear,
             ),
-            onChanged: notifier.onQueryChanged,
           ),
-          actions: [
-            if (state.query.isNotEmpty)
-              IconButton(
-                tooltip: 'Clear search',
-                icon: const Icon(Icons.clear),
-                onPressed: _clear,
-              ),
-          ],
           bottom: showProgressBar
               ? const PreferredSize(
-                  preferredSize: Size.fromHeight(4),
+                  preferredSize: Size.fromHeight(3),
                   child: LinearProgressIndicator(),
                 )
               : null,
         ),
         body: switch (state) {
-          SearchState(query: '') => const _Message(
+          SearchState(query: '') => const MessageView(
             icon: Icons.search,
-            text: 'Type a movie title to search',
+            title: 'Type a movie title to search',
           ),
           SearchState(movies: [], isLoading: true) => const Center(
             child: CircularProgressIndicator(),
           ),
-          SearchState(movies: [], error: final String error) => _ErrorView(
-            message: error,
-            onRetry: notifier.retry,
-          ),
-          SearchState(movies: [], :final query) => _Message(
+          SearchState(movies: [], error: final String error) =>
+            MessageView.error(title: error, onRetry: notifier.retry),
+          SearchState(movies: [], :final query) => MessageView(
             icon: Icons.movie_filter_outlined,
-            text: 'No movies found for "$query"',
+            title: 'No movies found for “$query”',
           ),
           SearchState(:final movies, :final error) => _Results(
             movies: movies,
@@ -97,6 +91,53 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         },
       ),
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  /// `null` while there is nothing to clear.
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const border = OutlineInputBorder(
+      borderSide: BorderSide.none,
+      borderRadius: BorderRadius.all(Radius.circular(24)),
+    );
+    return TextField(
+      controller: controller,
+      textInputAction: TextInputAction.search,
+      style: theme.textTheme.bodyLarge,
+      decoration: InputDecoration(
+        hintText: 'Search movies',
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border,
+        prefixIcon: const Icon(Icons.search),
+        prefixIconColor: theme.colorScheme.onSurfaceVariant,
+        suffixIcon: onClear == null
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.cancel_outlined),
+                onPressed: onClear,
+              ),
+        suffixIconColor: theme.colorScheme.onSurfaceVariant,
+      ),
+      onChanged: onChanged,
     );
   }
 }
@@ -123,18 +164,7 @@ class _Results extends StatelessWidget {
     final error = this.error;
     return Column(
       children: [
-        if (error != null)
-          Material(
-            color: Theme.of(context).colorScheme.errorContainer,
-            child: ListTile(
-              leading: const Icon(Icons.error_outline),
-              title: Text(error),
-              trailing: TextButton(
-                onPressed: onRetry,
-                child: const Text('Retry'),
-              ),
-            ),
-          ),
+        if (error != null) _ErrorStrip(message: error, onRetry: onRetry),
         Expanded(
           child: ListView.builder(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -155,37 +185,8 @@ class _Results extends StatelessWidget {
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
+class _ErrorStrip extends StatelessWidget {
+  const _ErrorStrip({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -193,22 +194,29 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
+    final colors = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: ColoredBox(
+        color: colors.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline, color: colors.error),
+              const SizedBox(width: 12),
+              Expanded(child: Text(message, style: theme.textTheme.bodyMedium)),
+              const SizedBox(width: 12),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.surface,
+                  foregroundColor: colors.onSurface,
+                ),
+                onPressed: onRetry,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
         ),
       ),
     );
