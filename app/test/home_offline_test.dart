@@ -12,6 +12,7 @@ import 'package:view_tracker/data/repository/movie_repository.dart';
 import 'package:view_tracker/di/providers.dart';
 import 'package:view_tracker/main.dart';
 import 'package:view_tracker/ui/home/home_notifier.dart';
+import 'package:view_tracker/ui/widgets/movie_list_skeleton.dart';
 
 import 'fakes/fake_settings_repository.dart';
 
@@ -103,7 +104,7 @@ void main() {
         child: const ViewTrackerApp(),
       ),
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MovieListSkeleton), findsOneWidget);
     pending.complete();
     await tester.pumpAndSettle();
     expect(find.text('Offline'), findsOneWidget);

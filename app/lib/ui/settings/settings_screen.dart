@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/theme_preference.dart';
 import '../../di/providers.dart';
+import '../theme/app_colors.dart';
 import 'background_sync_notifier.dart';
 import 'theme_notifier.dart';
 import 'theme_preference_ui.dart';
@@ -27,11 +28,13 @@ class SettingsScreen extends ConsumerWidget {
     final backgroundAvailable = ref.watch(backgroundSyncAvailableProvider);
     final syncEnabled =
         backgroundAvailable && ref.watch(backgroundSyncProvider);
+    final bodyStyle = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(color: AppColors.of(context).bodyText);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
           const _SectionHeader('Appearance'),
           RadioGroup<ThemePreference>(
@@ -48,6 +51,7 @@ class SettingsScreen extends ConsumerWidget {
                 for (final preference in ThemePreference.values)
                   RadioListTile<ThemePreference>(
                     value: preference,
+                    controlAffinity: ListTileControlAffinity.trailing,
                     title: Text(preference.label),
                     subtitle: Text(preference.description),
                     secondary: Icon(preference.icon),
@@ -55,6 +59,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const _SectionDivider(),
           const _SectionHeader('Background'),
           if (backgroundAvailable) ...[
             SwitchListTile(
@@ -81,25 +86,30 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ] else
-            const ListTile(
-              title: Text(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text(
                 'Daily refresh and reminders are available on Android.',
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
+          const _SectionDivider(),
           const _SectionHeader('About'),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            child: Row(
               children: [
                 Image.asset(
                   'assets/tmdb-logo.png',
                   width: 56,
                   semanticLabel: 'The Movie Database logo',
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                    style: bodyStyle,
+                  ),
                 ),
               ],
             ),
@@ -108,6 +118,14 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _SectionDivider extends StatelessWidget {
+  const _SectionDivider();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Padding(padding: EdgeInsets.only(top: 8), child: Divider());
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -121,11 +139,11 @@ class _SectionHeader extends StatelessWidget {
     return Semantics(
       header: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Text(
           title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),

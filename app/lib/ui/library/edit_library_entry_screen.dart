@@ -9,6 +9,10 @@ import '../../data/repository/library_repository.dart';
 import '../../data/repository/movie_repository.dart';
 import '../../di/providers.dart';
 import '../movie_details/movie_details_provider.dart';
+import '../theme/app_colors.dart';
+import '../widgets/message_view.dart';
+import '../widgets/movie_poster.dart';
+import 'library_status_selector.dart';
 
 final _entryForEditingProvider = FutureProvider.autoDispose
     .family<LibraryItem?, int>(
@@ -29,51 +33,50 @@ class EditLibraryEntryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entryProvider = _entryForEditingProvider(movieId);
-    final entry = ref.watch(entryProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => _closeEditor(context)),
-        title: Text(
-          entry.whenOrNull(
-                data: (item) => item == null ? 'Add entry' : 'Edit entry',
-              ) ??
-              'Library entry',
-        ),
-      ),
-      body: entry.when(
-        loading: _loadingEntry,
-        error: (error, _) => _LoadError(
-          message: error is LibraryRepositoryException
-              ? error.message
-              : 'Could not load the library entry.',
-          onRetry: () => ref.invalidate(entryProvider),
-        ),
-        data: (saved) {
-          final movie = saved?.movie ?? summary;
-          if (movie != null) return _EntryForm(movie: movie, saved: saved);
+    return ref
+        .watch(entryProvider)
+        .when(
+          loading: _loadingEntry,
+          error: (error, _) => _EditorScaffold(
+            title: 'Library entry',
+            body: MessageView.error(
+              title: error is LibraryRepositoryException
+                  ? error.message
+                  : 'Could not load the library entry.',
+              onRetry: () => ref.invalidate(entryProvider),
+            ),
+          ),
+          data: (saved) {
+            final movie = saved?.movie ?? summary;
+            if (movie != null) return _EntryForm(movie: movie, saved: saved);
 
-          final detailsProvider = movieDetailsProvider(movieId);
-          return ref
-              .watch(detailsProvider)
-              .when(
-                loading: _loadingEntry,
-                error: (error, _) => _LoadError(
-                  message: error is MovieRepositoryException
-                      ? error.message
-                      : 'Could not load the movie.',
-                  onRetry: () => ref.invalidate(detailsProvider),
-                ),
-                data: (movie) => _EntryForm(movie: movie),
-              );
-        },
-      ),
-    );
+            final detailsProvider = movieDetailsProvider(movieId);
+            return ref
+                .watch(detailsProvider)
+                .when(
+                  loading: _loadingEntry,
+                  error: (error, _) => _EditorScaffold(
+                    title: 'Add entry',
+                    body: MessageView.error(
+                      title: error is MovieRepositoryException
+                          ? error.message
+                          : 'Could not load the movie.',
+                      onRetry: () => ref.invalidate(detailsProvider),
+                    ),
+                  ),
+                  data: (movie) => _EntryForm(movie: movie),
+                );
+          },
+        );
   }
 }
 
-Widget _loadingEntry() => const Center(
-  child: CircularProgressIndicator(semanticsLabel: 'Loading library entry'),
+Widget _loadingEntry() => const _EditorScaffold(
+  title: 'Library entry',
+  body: Center(
+    child: CircularProgressIndicator(semanticsLabel: 'Loading library entry'),
+  ),
 );
 
 void _closeEditor(BuildContext context) {
@@ -82,6 +85,36 @@ void _closeEditor(BuildContext context) {
   } else {
     context.go('/library');
   }
+}
+
+/// App bar with Back, the [title] and, once the form is ready, Save.
+class _EditorScaffold extends StatelessWidget {
+  const _EditorScaffold({required this.title, required this.body, this.action});
+
+  final String title;
+  final Widget body;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      titleSpacing: 4,
+      leading: BackButton(onPressed: () => _closeEditor(context)),
+      title: Text(title),
+      actions: [
+        if (action case final action?)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            // The app bar has a fixed height, so its button stops growing.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: action,
+            ),
+          ),
+      ],
+    ),
+    body: body,
+  );
 }
 
 class _EntryForm extends ConsumerStatefulWidget {
@@ -145,83 +178,80 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(widget.movie.title, style: textTheme.headlineSmall),
-                  const SizedBox(height: 24),
-                  DropdownButtonFormField<LibraryStatus>(
-                    decoration: const InputDecoration(labelText: 'Status'),
-                    initialValue: _status,
-                    isExpanded: true,
-                    items: [
-                      for (final status in LibraryStatus.values)
-                        DropdownMenuItem(
-                          value: status,
-                          child: Text(status.label),
-                        ),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (status) {
-                            if (status != null) {
-                              setState(() => _status = status);
-                            }
-                          },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Favorite'),
-                    value: _favorite,
-                    onChanged: _saving
-                        ? null
-                        : (favorite) => setState(() => _favorite = favorite),
-                  ),
-                  TextFormField(
-                    controller: _rating,
-                    enabled: !_saving,
-                    decoration: const InputDecoration(
-                      labelText: 'Personal rating (optional)',
-                      helperText: 'Whole number from 1 to 10',
+    return _EditorScaffold(
+      title: widget.saved == null ? 'Add entry' : 'Edit entry',
+      action: FilledButton(
+        onPressed: _saving ? null : _save,
+        child: Text(_saving ? 'Saving…' : 'Save entry'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Form(
+                key: _form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _MovieHeader(movie: widget.movie),
+                    const SizedBox(height: 20),
+                    Text('Status', style: textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    LibraryStatusSelector(
+                      selected: _status,
+                      onSelected: _saving
+                          ? null
+                          : (status) => setState(() => _status = status),
                     ),
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      final input = value?.trim() ?? '';
-                      if (input.isEmpty ||
-                          RegExp(r'^([1-9]|10)$').hasMatch(input)) {
-                        return null;
-                      }
-                      return 'Enter a rating from 1 to 10.';
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _note,
-                    enabled: !_saving,
-                    decoration: const InputDecoration(
-                      labelText: 'Note (optional)',
+                    const SizedBox(height: 16),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        _favorite ? Icons.favorite : Icons.favorite_border,
+                        color: _favorite ? AppColors.of(context).accent : null,
+                      ),
+                      title: const Text('Favorite'),
+                      value: _favorite,
+                      onChanged: _saving
+                          ? null
+                          : (favorite) => setState(() => _favorite = favorite),
                     ),
-                    minLines: 3,
-                    maxLines: 6,
-                    maxLength: 500,
-                    validator: (value) => (value?.length ?? 0) > 500
-                        ? 'Keep the note to 500 characters.'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Saving…' : 'Save entry'),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _rating,
+                      enabled: !_saving,
+                      decoration: const InputDecoration(
+                        labelText: 'Personal rating (optional)',
+                        helperText: 'Whole number from 1 to 10',
+                      ),
+                      keyboardType: TextInputType.number,
+                      validator: (value) {
+                        final input = value?.trim() ?? '';
+                        if (input.isEmpty ||
+                            RegExp(r'^([1-9]|10)$').hasMatch(input)) {
+                          return null;
+                        }
+                        return 'Enter a rating from 1 to 10.';
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _note,
+                      enabled: !_saving,
+                      decoration: const InputDecoration(
+                        labelText: 'Note (optional)',
+                      ),
+                      minLines: 4,
+                      maxLines: 8,
+                      maxLength: 500,
+                      validator: (value) => (value?.length ?? 0) > 500
+                          ? 'Keep the note to 500 characters.'
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -231,23 +261,33 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
   }
 }
 
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
+class _MovieHeader extends StatelessWidget {
+  const _MovieHeader({required this.movie});
 
-  final String message;
-  final VoidCallback onRetry;
+  final Movie movie;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        MoviePoster(movie: movie, width: 48),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(movie.title, style: theme.textTheme.titleLarge),
+              Text(
+                movie.releaseYear ?? 'Unknown year',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

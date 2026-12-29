@@ -63,7 +63,13 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(router.canPop(), isFalse); // no page was pushed
     expect(_item('Popular Movie', tester).selected, isTrue);
-    expect(find.text('Catalog synopsis'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MovieDetailsScreen),
+        matching: find.text('Catalog synopsis'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('On a phone a tapped movie opens as a full page', (tester) async {

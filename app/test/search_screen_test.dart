@@ -94,7 +94,7 @@ void main() {
     movies.respond('zzzz', []);
     await tester.pump();
 
-    expect(find.text('No movies found for "zzzz"'), findsOneWidget);
+    expect(find.text('No movies found for “zzzz”'), findsOneWidget);
   });
 
   testWidgets('Tapping a result opens its details and Back returns', (

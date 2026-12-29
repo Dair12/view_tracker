@@ -19,6 +19,8 @@ import 'fakes/fake_settings_repository.dart';
 import 'helpers/phone_screen.dart';
 
 import 'package:view_tracker/ui/app_router.dart';
+import 'package:view_tracker/ui/library/library_status_selector.dart';
+import 'package:view_tracker/ui/movie_details/movie_details_screen.dart';
 
 void main() {
   testWidgets('Home opens details, keeps the summary, and supports retry', (
@@ -40,14 +42,14 @@ void main() {
       '/movies/42',
     );
     expect(repository.requestedIds, [42]);
-    expect(find.text('Catalog synopsis'), findsOneWidget);
+    expect(_onDetails('Catalog synopsis'), findsOneWidget);
     expect(find.bySemanticsLabel('Loading movie details'), findsOneWidget);
 
     initialRequest.completeError(
       const MovieRepositoryException('Movie details are unavailable.'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Catalog synopsis'), findsOneWidget);
+    expect(_onDetails('Catalog synopsis'), findsOneWidget);
     expect(find.text('Movie details are unavailable.'), findsOneWidget);
 
     repository.getDetails = () async => MovieDetail.fromJson({
@@ -118,27 +120,29 @@ void main() {
     container.read(appRouterProvider).go('/movies/42');
     await tester.pumpAndSettle();
 
-    SegmentedButton<LibraryStatus> selector() =>
-        tester.widget(find.byType(SegmentedButton<LibraryStatus>));
-    expect(selector().selected, isEmpty);
+    LibraryStatusSelector selector() =>
+        tester.widget(find.byType(LibraryStatusSelector));
+    expect(selector().selected, isNull);
 
     await tester.ensureVisible(find.text('Plan to Watch'));
     await tester.tap(find.text('Plan to Watch'));
     await tester.pumpAndSettle();
     expect(library.saved[42], LibraryStatus.planToWatch);
     expect(library.savedMovies.single, isA<MovieDetail>());
-    expect(selector().selected, {LibraryStatus.planToWatch});
+    expect(selector().selected, LibraryStatus.planToWatch);
     expect(find.text('Saved to Plan to Watch'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Watched'));
     await tester.tap(find.text('Watched'));
     await tester.pumpAndSettle();
     expect(library.saved[42], LibraryStatus.watched);
-    expect(selector().selected, {LibraryStatus.watched});
+    expect(selector().selected, LibraryStatus.watched);
 
+    await tester.ensureVisible(find.text('Watched'));
     await tester.tap(find.text('Watched'));
     await tester.pumpAndSettle();
     expect(library.saved, isEmpty);
-    expect(selector().selected, isEmpty);
+    expect(selector().selected, isNull);
     expect(find.text('Removed from your library'), findsOneWidget);
   });
 
@@ -156,12 +160,13 @@ void main() {
       container.read(appRouterProvider).go('/movies/42');
       await tester.pumpAndSettle();
 
-      final selector = find.byType(SegmentedButton<LibraryStatus>);
+      final selector = find.byType(LibraryStatusSelector);
       await tester.ensureVisible(selector);
       await tester.pumpAndSettle();
+      // The choices are stacked, one under another.
       expect(
-        tester.widget<SegmentedButton<LibraryStatus>>(selector).direction,
-        Axis.vertical,
+        tester.getTopLeft(find.text('Plan to Watch')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Watched')).dy),
       );
       expect(tester.takeException(), isNull);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -259,6 +264,12 @@ void main() {
     },
   );
 }
+
+/// [text] on the details page, not in the Home row behind it.
+Finder _onDetails(String text) => find.descendant(
+  of: find.byType(MovieDetailsScreen),
+  matching: find.text(text),
+);
 
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester,
