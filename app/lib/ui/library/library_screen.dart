@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/library_item.dart';
 import '../../data/models/library_status.dart';
 import '../../data/models/movie.dart';
@@ -10,6 +11,7 @@ import '../list_detail/selected_movie_notifier.dart';
 import '../widgets/message_view.dart';
 import '../widgets/movie_list_item.dart';
 import 'library_provider.dart';
+import 'library_status_icon.dart';
 
 /// The user's saved movies, filtered by library status.
 class LibraryScreen extends ConsumerWidget {
@@ -24,7 +26,7 @@ class LibraryScreen extends ConsumerWidget {
     return MovieListDetail(
       pane: MoviePane.library,
       builder: (context, selectedId, onOpen) => Scaffold(
-        appBar: AppBar(title: const Text('My Library')),
+        appBar: AppBar(title: Text(context.l10n.libraryTitle)),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -44,7 +46,7 @@ class LibraryScreen extends ConsumerWidget {
                         onOpen: onOpen,
                       ),
                 error: (_, _) => MessageView.error(
-                  title: 'Could not load your library. Please try again.',
+                  title: context.l10n.errorLoadLibrary,
                   onRetry: () => ref.invalidate(provider),
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -86,8 +88,9 @@ class _StatusFilter extends StatelessWidget {
       child: Row(
         spacing: 2,
         children: [
-          chip('All', null),
-          for (final status in LibraryStatus.values) chip(status.label, status),
+          chip(context.l10n.filterAll, null),
+          for (final status in LibraryStatus.values)
+            chip(status.label(context.l10n), status),
         ],
       ),
     );
@@ -137,17 +140,17 @@ class _EmptyView extends StatelessWidget {
     if (filter != null) {
       return MessageView(
         icon: Icons.video_library_outlined,
-        title: 'No movies in ${filter.label}',
+        title: context.l10n.libraryEmptyForStatus(filter.label(context.l10n)),
       );
     }
     return MessageView(
       icon: Icons.video_library_outlined,
-      title: 'No saved movies yet',
-      body: 'Open a movie and choose Watched, Plan to Watch or Dropped.',
+      title: context.l10n.libraryEmpty,
+      body: context.l10n.libraryEmptyHint,
       action: FilledButton.icon(
         onPressed: () => context.go('/home'),
         icon: const Icon(Icons.explore_outlined),
-        label: const Text('Browse movies'),
+        label: Text(context.l10n.browseMovies),
       ),
     );
   }

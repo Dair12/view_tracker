@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../data/models/movie_discover_option.dart';
 import '../../../data/models/movie_discovery.dart';
 import '../../../data/models/movie_genre.dart';
@@ -101,6 +102,7 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
+    final l10n = context.l10n;
     final hintStyle = textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -118,10 +120,13 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Filter & sort', style: textTheme.titleLarge),
+                    child: Text(
+                      l10n.filterAndSort,
+                      style: textTheme.titleLarge,
+                    ),
                   ),
                   IconButton(
-                    tooltip: 'Close filters',
+                    tooltip: l10n.closeFilters,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -136,7 +141,7 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Sort by', style: textTheme.titleSmall),
+                      Text(l10n.sortBy, style: textTheme.titleSmall),
                       const SizedBox(height: 8),
                       _SortGrid(
                         selected: _sort,
@@ -145,9 +150,9 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _year,
-                        decoration: const InputDecoration(
-                          labelText: 'Release year',
-                          hintText: 'Any year',
+                        decoration: InputDecoration(
+                          labelText: l10n.releaseYear,
+                          hintText: l10n.anyYear,
                         ),
                         keyboardType: TextInputType.number,
                         validator: (value) {
@@ -155,38 +160,35 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
                           return year.isEmpty ||
                                   RegExp(r'^[1-9]\d{3}$').hasMatch(year)
                               ? null
-                              : 'Enter a four-digit year.';
+                              : l10n.enterFourDigitYear;
                         },
                       ),
                       const SizedBox(height: 8),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Popular movies only'),
-                        subtitle: const Text(
-                          'Top ${MovieDiscovery.popularLimit} matches by TMDB popularity',
+                        title: Text(l10n.popularOnly),
+                        subtitle: Text(
+                          l10n.popularOnlyHint(MovieDiscovery.popularLimit),
                         ),
                         value: _popularOnly,
                         onChanged: (selected) =>
                             setState(() => _popularOnly = selected),
                       ),
                       const SizedBox(height: 8),
-                      Text('Upcoming movies', style: textTheme.titleSmall),
+                      Text(l10n.upcomingMovies, style: textTheme.titleSmall),
                       const SizedBox(height: 8),
                       PillSelector<UpcomingMovies>(
                         options: [
                           for (final mode in UpcomingMovies.values)
-                            PillOption(value: mode, label: mode.label),
+                            PillOption(value: mode, label: mode.label(l10n)),
                         ],
                         selected: _upcoming,
                         onSelected: (mode) => setState(() => _upcoming = mode),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        'Upcoming uses scheduled primary release dates.',
-                        style: hintStyle,
-                      ),
+                      Text(l10n.upcomingHint, style: hintStyle),
                       const SizedBox(height: 16),
-                      Text('Genres', style: textTheme.titleSmall),
+                      Text(l10n.genres, style: textTheme.titleSmall),
                       const SizedBox(height: 2),
                       _genres(hintStyle),
                       const SizedBox(height: 16),
@@ -199,9 +201,9 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
                         collapsedShape: const Border(),
                         textColor: theme.colorScheme.onSurface,
                         iconColor: theme.colorScheme.onSurface,
-                        title: const Text('Advanced TMDB filters'),
+                        title: Text(l10n.advancedFilters),
                         subtitle: Text(
-                          'Ratings, credits and availability',
+                          l10n.advancedFiltersHint,
                           style: hintStyle,
                         ),
                         children: [
@@ -234,14 +236,14 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
                     flex: 5,
                     child: FilledButton.tonal(
                       onPressed: _reset,
-                      child: const Text('Reset'),
+                      child: Text(l10n.reset),
                     ),
                   ),
                   Expanded(
                     flex: 6,
                     child: FilledButton(
                       onPressed: _apply,
-                      child: const Text('Apply'),
+                      child: Text(l10n.apply),
                     ),
                   ),
                 ],
@@ -256,25 +258,29 @@ class _MovieFilterSheetState extends ConsumerState<MovieFilterSheet> {
   Widget _genres(TextStyle? hintStyle) => ref
       .watch(movieGenresProvider)
       .when(
-        loading: () => const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: LinearProgressIndicator(semanticsLabel: 'Loading genres'),
+        loading: () => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: LinearProgressIndicator(
+            semanticsLabel: context.l10n.loadingGenres,
+          ),
         ),
         error: (_, _) => Row(
           children: [
-            Expanded(child: Text('Could not load genres.', style: hintStyle)),
+            Expanded(
+              child: Text(context.l10n.errorLoadGenres, style: hintStyle),
+            ),
             TextButton(
               onPressed: () => ref.invalidate(movieGenresProvider),
-              child: const Text('Retry genres'),
+              child: Text(context.l10n.retryGenres),
             ),
           ],
         ),
         data: (genres) => genres.isEmpty
-            ? Text('No genres available.', style: hintStyle)
+            ? Text(context.l10n.noGenres, style: hintStyle)
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Match any selected genre.', style: hintStyle),
+                  Text(context.l10n.genresHint, style: hintStyle),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
@@ -378,7 +384,7 @@ class _SortTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        sort.label,
+                        sort.label(context.l10n),
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: foreground,
                         ),

@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/movie.dart';
 
 /// Movie poster with a loading placeholder and an error/fallback image.
@@ -14,7 +15,7 @@ class MoviePoster extends StatelessWidget {
   Widget build(BuildContext context) {
     final posterUrl = movie.posterUrl;
     return Semantics(
-      label: 'Poster of ${movie.title}',
+      label: context.l10n.posterOf(movie.title),
       image: true,
       excludeSemantics: true,
       child: Hero(

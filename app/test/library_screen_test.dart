@@ -13,12 +13,14 @@ import 'package:view_tracker/data/models/movie_page.dart';
 import 'package:view_tracker/data/repository/library_repository.dart';
 import 'package:view_tracker/data/repository/movie_repository.dart';
 import 'package:view_tracker/di/providers.dart';
+import 'package:view_tracker/l10n/l10n.dart';
 import 'package:view_tracker/main.dart';
 
 import 'fakes/fake_settings_repository.dart';
 import 'helpers/phone_screen.dart';
 
 import 'package:view_tracker/ui/app_router.dart';
+import 'package:view_tracker/ui/library/library_status_icon.dart';
 import 'package:view_tracker/ui/widgets/movie_list_item.dart';
 
 const _popular = Movie(
@@ -189,7 +191,7 @@ List<String> _statusLabels(WidgetTester tester) => [
   for (final item in tester.widgetList<MovieListItem>(
     find.byType(MovieListItem),
   ))
-    item.status!.label,
+    item.status!.label(englishL10n()),
 ];
 
 Future<ProviderContainer> _pumpApp(

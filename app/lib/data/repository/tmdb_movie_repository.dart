@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 
+import '../../l10n/l10n.dart';
 import '../api/auth_interceptor.dart';
 import '../api/tmdb_api.dart';
+import '../models/movie.dart';
 import '../models/movie_detail.dart';
 import '../models/movie_discover_option.dart';
 import '../models/movie_discovery.dart';
@@ -10,9 +12,17 @@ import '../models/movie_page.dart';
 import 'movie_repository.dart';
 
 /// [MovieRepository] backed by the TMDB REST API.
+///
+/// Titles, overviews and genres are requested in the language of [l10n].
+/// TMDB leaves the overview empty when nobody has translated it; the
+/// English one is used instead.
 class TmdbMovieRepository implements MovieRepository {
-  TmdbMovieRepository(this._api, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  TmdbMovieRepository(
+    this._api, {
+    DateTime Function()? now,
+    AppLocalizations? l10n,
+  }) : _now = now ?? DateTime.now,
+       _l10n = l10n ?? englishL10n();
 
   /// TMDB rejects `page` values above 500, even when `total_pages` is larger.
   static const maxPage = 500;
@@ -20,10 +30,17 @@ class TmdbMovieRepository implements MovieRepository {
 
   final TmdbApi _api;
   final DateTime Function() _now;
+  final AppLocalizations _l10n;
+
+  /// TMDB `language` value; `null` leaves TMDB on its default, English.
+  String? get _language => switch (_l10n.localeName) {
+    'ru' => 'ru-RU',
+    _ => null,
+  };
 
   @override
   Future<MoviePage> getPopularMovies({int page = 1}) =>
-      _getPage(() => _api.getPopularMovies(page));
+      _getPage((language) => _api.getPopularMovies(page, language: language));
 
   @override
   Future<MoviePage> discoverMovies(MovieDiscovery discovery, {int page = 1}) {
@@ -91,19 +108,26 @@ class TmdbMovieRepository implements MovieRepository {
       if (discovery.includeVideo) 'include_video': true,
     };
 
-    Future<MoviePage> fetchPage(int page) => _api.discoverMovies(
-      page: page,
-      sortBy: discovery.popularOnly ? 'popularity.desc' : sortBy,
-      genres: genreIds.isEmpty ? null : genreIds.join('|'),
-      releaseYear: year,
-      includeAdult: discovery.includeAdult,
-      options: options,
-    );
+    Future<MoviePage> fetchPage(int page, String? language) =>
+        _api.discoverMovies(
+          page: page,
+          sortBy: discovery.popularOnly ? 'popularity.desc' : sortBy,
+          genres: genreIds.isEmpty ? null : genreIds.join('|'),
+          releaseYear: year,
+          includeAdult: discovery.includeAdult,
+          // A language picked in the filters wins over the app language.
+          options: {'language': ?language, ...options},
+        );
 
     return _getPage(
-      () => discovery.popularOnly
-          ? _getMostPopularMatches(discovery.sort, page, fetchPage)
-          : fetchPage(page),
+      (language) => discovery.popularOnly
+          ? _getMostPopularMatches(
+              discovery.sort,
+              page,
+              (page) => fetchPage(page, language),
+            )
+          : fetchPage(page, language),
+      englishFallback: !filters.containsKey(MovieDiscoverOption.locale),
     );
   }
 
@@ -165,12 +189,20 @@ class TmdbMovieRepository implements MovieRepository {
     );
   }
 
-  Future<MoviePage> _getPage(Future<MoviePage> Function() request) async {
+  Future<MoviePage> _getPage(
+    Future<MoviePage> Function(String? language) request, {
+    bool englishFallback = true,
+  }) async {
     try {
-      final response = await request();
+      final response = await request(_language);
       return MoviePage(
         page: response.page,
-        results: response.results,
+        results: englishFallback
+            ? await _fillOverviews(
+                response.results,
+                () async => (await request(null)).results,
+              )
+            : response.results,
         totalPages: response.totalPages.clamp(0, maxPage),
         totalResults: response.totalResults,
       );
@@ -179,14 +211,39 @@ class TmdbMovieRepository implements MovieRepository {
     }
   }
 
+  /// Replaces empty overviews with the ones from [loadEnglish], which is
+  /// called only when something is missing. A failure keeps [movies] as is.
+  Future<List<T>> _fillOverviews<T extends Movie>(
+    List<T> movies,
+    Future<List<T>> Function() loadEnglish,
+  ) async {
+    bool isMissing(Movie movie) => movie.overview.trim().isEmpty;
+    if (_language == null || !movies.any(isMissing)) return movies;
+    try {
+      final english = {
+        for (final movie in await loadEnglish()) movie.id: movie.overview,
+      };
+      return [
+        for (final movie in movies)
+          if (isMissing(movie) && english[movie.id] != null)
+            movie.withOverview(english[movie.id]!) as T
+          else
+            movie,
+      ];
+    } on DioException {
+      return movies;
+    }
+  }
+
   @override
-  Future<MoviePage> searchMovies(String query, {int page = 1}) =>
-      _getPage(() => _api.searchMovies(query, page));
+  Future<MoviePage> searchMovies(String query, {int page = 1}) => _getPage(
+    (language) => _api.searchMovies(query, page, language: language),
+  );
 
   @override
   Future<List<MovieGenre>> getMovieGenres() async {
     try {
-      final response = await _api.getMovieGenres();
+      final response = await _api.getMovieGenres(language: _language);
       return response.genres;
     } on DioException catch (e) {
       throw MovieRepositoryException(_messageFor(e));
@@ -196,10 +253,14 @@ class TmdbMovieRepository implements MovieRepository {
   @override
   Future<MovieDetail> getMovieDetails(int movieId) async {
     try {
-      return await _api.getMovieDetails(movieId);
+      final movie = await _api.getMovieDetails(movieId, language: _language);
+      final filled = await _fillOverviews([
+        movie,
+      ], () async => [await _api.getMovieDetails(movieId)]);
+      return filled.single;
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
-        throw const MovieRepositoryException('Movie details are unavailable.');
+        throw MovieRepositoryException(_l10n.errorDetailsUnavailable);
       }
       throw MovieRepositoryException(_messageFor(e));
     }
@@ -207,22 +268,22 @@ class TmdbMovieRepository implements MovieRepository {
 
   String _messageFor(DioException e) {
     if (e.error is MissingTokenException) {
-      return MissingTokenException.description;
+      return _l10n.errorMissingToken;
     }
     switch (e.type) {
       case DioExceptionType.connectionError:
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.sendTimeout:
-        return 'No internet connection. Check your network and try again.';
+        return _l10n.errorNoConnection;
       case DioExceptionType.badResponse:
         final status = e.response?.statusCode;
         if (status == 401 || status == 403) {
-          return 'Invalid TMDB token. Check the value in env.json.';
+          return _l10n.errorInvalidToken;
         }
-        return 'Server error ($status). Please try again later.';
+        return _l10n.errorServer('$status');
       default:
-        return 'Could not load movies. Please try again.';
+        return _l10n.errorLoadMovies;
     }
   }
 }

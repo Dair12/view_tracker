@@ -26,6 +26,11 @@ class SearchNotifier extends Notifier<SearchState> {
   @override
   SearchState build() {
     ref.onDispose(() => _timer?.cancel());
+    // A language change replaces the repository: translate the results.
+    ref.listen(movieRepositoryProvider, (_, _) {
+      _timer?.cancel();
+      retry();
+    });
     return const SearchState();
   }
 

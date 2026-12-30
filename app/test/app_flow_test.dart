@@ -179,7 +179,7 @@ class _FakeTmdbApi implements TmdbApi {
   );
 
   @override
-  Future<MoviePage> getPopularMovies(int page) =>
+  Future<MoviePage> getPopularMovies(int page, {String? language}) =>
       _answer(() => _page([_arrival, _dune]));
 
   @override
@@ -187,6 +187,7 @@ class _FakeTmdbApi implements TmdbApi {
     String query,
     int page, {
     bool includeAdult = false,
+    String? language,
   }) => _answer(
     () => _page([
       for (final movie in [_arrival, _dune])
@@ -195,19 +196,20 @@ class _FakeTmdbApi implements TmdbApi {
   );
 
   @override
-  Future<MovieDetail> getMovieDetails(int movieId) => _answer(() {
-    final movie = movieId == _arrival.id ? _arrival : _dune;
-    return MovieDetail.fromJson({
-      ...movie.toJson(),
-      'runtime': _runtimes[movieId],
-      'genres': [
-        {'id': 878, 'name': 'Science Fiction'},
-      ],
-    });
-  });
+  Future<MovieDetail> getMovieDetails(int movieId, {String? language}) =>
+      _answer(() {
+        final movie = movieId == _arrival.id ? _arrival : _dune;
+        return MovieDetail.fromJson({
+          ...movie.toJson(),
+          'runtime': _runtimes[movieId],
+          'genres': [
+            {'id': 878, 'name': 'Science Fiction'},
+          ],
+        });
+      });
 
   @override
-  Future<MovieGenres> getMovieGenres() =>
+  Future<MovieGenres> getMovieGenres({String? language}) =>
       _answer(() => const MovieGenres(genres: []));
 
   @override

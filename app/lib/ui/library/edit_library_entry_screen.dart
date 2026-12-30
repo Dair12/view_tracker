@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/library_item.dart';
 import '../../data/models/library_status.dart';
 import '../../data/models/movie.dart';
@@ -37,13 +38,13 @@ class EditLibraryEntryScreen extends ConsumerWidget {
     return ref
         .watch(entryProvider)
         .when(
-          loading: _loadingEntry,
+          loading: () => const _LoadingEntry(),
           error: (error, _) => _EditorScaffold(
-            title: 'Library entry',
+            title: context.l10n.libraryEntry,
             body: MessageView.error(
               title: error is LibraryRepositoryException
                   ? error.message
-                  : 'Could not load the library entry.',
+                  : context.l10n.errorLoadEntry,
               onRetry: () => ref.invalidate(entryProvider),
             ),
           ),
@@ -55,13 +56,16 @@ class EditLibraryEntryScreen extends ConsumerWidget {
             return ref
                 .watch(detailsProvider)
                 .when(
-                  loading: _loadingEntry,
+                  // A language change loads the movie again; keep the draft.
+                  skipLoadingOnReload: true,
+                  skipError: true,
+                  loading: () => const _LoadingEntry(),
                   error: (error, _) => _EditorScaffold(
-                    title: 'Add entry',
+                    title: context.l10n.addEntry,
                     body: MessageView.error(
                       title: error is MovieRepositoryException
                           ? error.message
-                          : 'Could not load the movie.',
+                          : context.l10n.errorLoadMovie,
                       onRetry: () => ref.invalidate(detailsProvider),
                     ),
                   ),
@@ -72,12 +76,19 @@ class EditLibraryEntryScreen extends ConsumerWidget {
   }
 }
 
-Widget _loadingEntry() => const _EditorScaffold(
-  title: 'Library entry',
-  body: Center(
-    child: CircularProgressIndicator(semanticsLabel: 'Loading library entry'),
-  ),
-);
+class _LoadingEntry extends StatelessWidget {
+  const _LoadingEntry();
+
+  @override
+  Widget build(BuildContext context) => _EditorScaffold(
+    title: context.l10n.libraryEntry,
+    body: Center(
+      child: CircularProgressIndicator(
+        semanticsLabel: context.l10n.loadingLibraryEntry,
+      ),
+    ),
+  );
+}
 
 void _closeEditor(BuildContext context) {
   if (context.canPop()) {
@@ -177,12 +188,13 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     return _EditorScaffold(
-      title: widget.saved == null ? 'Add entry' : 'Edit entry',
+      title: widget.saved == null ? l10n.addEntry : l10n.editEntry,
       action: FilledButton(
         onPressed: _saving ? null : _save,
-        child: Text(_saving ? 'Saving…' : 'Save entry'),
+        child: Text(_saving ? l10n.saving : l10n.saveEntry),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -197,7 +209,7 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
                   children: [
                     _MovieHeader(movie: widget.movie),
                     const SizedBox(height: 20),
-                    Text('Status', style: textTheme.titleSmall),
+                    Text(l10n.status, style: textTheme.titleSmall),
                     const SizedBox(height: 8),
                     LibraryStatusSelector(
                       selected: _status,
@@ -212,7 +224,7 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
                         _favorite ? Icons.favorite : Icons.favorite_border,
                         color: _favorite ? AppColors.of(context).accent : null,
                       ),
-                      title: const Text('Favorite'),
+                      title: Text(l10n.favorite),
                       value: _favorite,
                       onChanged: _saving
                           ? null
@@ -222,9 +234,9 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
                     TextFormField(
                       controller: _rating,
                       enabled: !_saving,
-                      decoration: const InputDecoration(
-                        labelText: 'Personal rating (optional)',
-                        helperText: 'Whole number from 1 to 10',
+                      decoration: InputDecoration(
+                        labelText: l10n.personalRating,
+                        helperText: l10n.personalRatingHint,
                       ),
                       keyboardType: TextInputType.number,
                       validator: (value) {
@@ -233,21 +245,19 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
                             RegExp(r'^([1-9]|10)$').hasMatch(input)) {
                           return null;
                         }
-                        return 'Enter a rating from 1 to 10.';
+                        return l10n.errorRatingRange;
                       },
                     ),
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _note,
                       enabled: !_saving,
-                      decoration: const InputDecoration(
-                        labelText: 'Note (optional)',
-                      ),
+                      decoration: InputDecoration(labelText: l10n.noteOptional),
                       minLines: 4,
                       maxLines: 8,
                       maxLength: 500,
                       validator: (value) => (value?.length ?? 0) > 500
-                          ? 'Keep the note to 500 characters.'
+                          ? l10n.errorNoteTooLong
                           : null,
                     ),
                   ],
@@ -279,7 +289,7 @@ class _MovieHeader extends StatelessWidget {
             children: [
               Text(movie.title, style: theme.textTheme.titleLarge),
               Text(
-                movie.releaseYear ?? 'Unknown year',
+                movie.releaseYear ?? context.l10n.unknownYear,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

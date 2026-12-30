@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/movie.dart';
 import '../list_detail/movie_list_detail.dart';
 import '../list_detail/selected_movie_notifier.dart';
@@ -69,9 +70,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               : null,
         ),
         body: switch (state) {
-          SearchState(query: '') => const MessageView(
+          SearchState(query: '') => MessageView(
             icon: Icons.search,
-            title: 'Type a movie title to search',
+            title: context.l10n.searchHint,
           ),
           SearchState(movies: [], isLoading: true) => const Center(
             child: CircularProgressIndicator(),
@@ -80,7 +81,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             MessageView.error(title: error, onRetry: notifier.retry),
           SearchState(movies: [], :final query) => MessageView(
             icon: Icons.movie_filter_outlined,
-            title: 'No movies found for “$query”',
+            title: context.l10n.searchNoResults(query),
           ),
           SearchState(:final movies, :final error) => _Results(
             movies: movies,
@@ -120,7 +121,7 @@ class _SearchField extends StatelessWidget {
       textInputAction: TextInputAction.search,
       style: theme.textTheme.bodyLarge,
       decoration: InputDecoration(
-        hintText: 'Search movies',
+        hintText: context.l10n.searchMovies,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         border: border,
@@ -131,7 +132,7 @@ class _SearchField extends StatelessWidget {
         suffixIcon: onClear == null
             ? null
             : IconButton(
-                tooltip: 'Clear search',
+                tooltip: context.l10n.clearSearch,
                 icon: const Icon(Icons.cancel_outlined),
                 onPressed: onClear,
               ),
@@ -213,7 +214,7 @@ class _ErrorStrip extends StatelessWidget {
                   foregroundColor: colors.onSurface,
                 ),
                 onPressed: onRetry,
-                child: const Text('Retry'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),

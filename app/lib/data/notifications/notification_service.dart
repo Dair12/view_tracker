@@ -1,5 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Shows local notifications. Used by the app and by the background task.
 abstract interface class NotificationService {
   /// Asks for permission to post notifications (a system dialog on
@@ -13,13 +15,15 @@ abstract interface class NotificationService {
 
 /// [NotificationService] backed by `flutter_local_notifications`.
 class LocalNotificationService implements NotificationService {
-  LocalNotificationService([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalNotificationService(
+    this._l10n, {
+    FlutterLocalNotificationsPlugin? plugin,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const _reminderId = 1;
   static const _channelId = 'plan_to_watch';
-  static const _channelName = 'Plan to Watch reminders';
 
+  final L10nReader _l10n;
   final FlutterLocalNotificationsPlugin _plugin;
   Future<void>? _initialized;
 
@@ -52,22 +56,19 @@ class LocalNotificationService implements NotificationService {
   Future<void> showPlanToWatchReminder(List<String> titles) async {
     await _ensureInitialized();
     final count = titles.length;
-    final title = count == 1
-        ? 'You have 1 movie to watch'
-        : 'You have $count movies to watch';
+    final l10n = _l10n();
     final shown = titles.take(3).join(', ');
-    final body = count > 3 ? '$shown and ${count - 3} more' : shown;
+    final body = count > 3 ? l10n.reminderMore(shown, count - 3) : shown;
 
     await _plugin.show(
       id: _reminderId,
-      title: title,
+      title: l10n.reminderTitle(count),
       body: body,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
-          _channelName,
-          channelDescription:
-              'A daily reminder about the movies you plan to watch',
+          l10n.reminderChannel,
+          channelDescription: l10n.reminderChannelHint,
           styleInformation: BigTextStyleInformation(body),
         ),
       ),

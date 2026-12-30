@@ -1,3 +1,4 @@
+import 'package:view_tracker/data/models/app_language.dart';
 import 'package:view_tracker/data/models/theme_preference.dart';
 import 'package:view_tracker/data/repository/settings_repository.dart';
 
@@ -7,6 +8,9 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   ThemePreference themePreference;
+
+  @override
+  AppLanguage language = AppLanguage.system;
 
   @override
   bool backgroundSyncEnabled = false;
@@ -20,6 +24,14 @@ class FakeSettingsRepository implements SettingsRepository {
       throw const SettingsRepositoryException('Could not save the theme.');
     }
     themePreference = preference;
+  }
+
+  @override
+  Future<void> setLanguage(AppLanguage language) async {
+    if (failSaving) {
+      throw const SettingsRepositoryException('Could not save the language.');
+    }
+    this.language = language;
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../l10n/l10n.dart';
 import '../local/app_database.dart';
 import '../models/library_item.dart';
 import '../models/library_status.dart';
@@ -8,9 +9,10 @@ import 'library_repository.dart';
 
 /// [LibraryRepository] backed by the local Drift (SQLite) database.
 class DriftLibraryRepository implements LibraryRepository {
-  DriftLibraryRepository(this._db);
+  DriftLibraryRepository(this._db, {this._l10n = englishL10n});
 
   final AppDatabase _db;
+  final L10nReader _l10n;
 
   JoinedSelectStatement<HasResultSet, dynamic> _entriesWithMovies() =>
       _db.select(_db.libraryEntries).join([
@@ -64,9 +66,7 @@ class DriftLibraryRepository implements LibraryRepository {
               .getSingleOrNull();
       return result == null ? null : _toItem(result);
     } on Exception {
-      throw const LibraryRepositoryException(
-        'Could not load the library entry.',
-      );
+      throw LibraryRepositoryException(_l10n().errorLoadEntry);
     }
   }
 
@@ -83,12 +83,10 @@ class DriftLibraryRepository implements LibraryRepository {
     String? note,
   }) async {
     if (personalRating != null && (personalRating < 1 || personalRating > 10)) {
-      throw const LibraryRepositoryException('Enter a rating from 1 to 10.');
+      throw LibraryRepositoryException(_l10n().errorRatingRange);
     }
     if (note != null && note.length > 500) {
-      throw const LibraryRepositoryException(
-        'Keep the note to 500 characters.',
-      );
+      throw LibraryRepositoryException(_l10n().errorNoteTooLong);
     }
     await _save(
       movie,
@@ -125,9 +123,7 @@ class DriftLibraryRepository implements LibraryRepository {
             );
       });
     } on Exception {
-      throw const LibraryRepositoryException(
-        'Could not save the movie. Please try again.',
-      );
+      throw LibraryRepositoryException(_l10n().errorSaveMovie);
     }
   }
 
@@ -138,9 +134,7 @@ class DriftLibraryRepository implements LibraryRepository {
         _db.libraryEntries,
       )..where((entry) => entry.movieId.equals(movieId))).go();
     } on Exception {
-      throw const LibraryRepositoryException(
-        'Could not remove the movie. Please try again.',
-      );
+      throw LibraryRepositoryException(_l10n().errorRemoveMovie);
     }
   }
 }

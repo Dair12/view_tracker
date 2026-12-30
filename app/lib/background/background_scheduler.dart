@@ -1,5 +1,7 @@
 import 'package:workmanager/workmanager.dart';
 
+import '../l10n/l10n.dart';
+
 /// The WorkManager task name of the daily refresh; `callbackDispatcher`
 /// runs it.
 const dailySyncTask = 'viewtracker.dailySync';
@@ -30,13 +32,14 @@ class BackgroundSchedulerException implements Exception {
 
 /// [BackgroundScheduler] backed by Android WorkManager.
 class WorkmanagerScheduler implements BackgroundScheduler {
-  WorkmanagerScheduler([Workmanager? workmanager])
+  WorkmanagerScheduler([Workmanager? workmanager, this._l10n = englishL10n])
     : _workmanager = workmanager ?? Workmanager();
 
   static const dailyUniqueName = 'daily-sync';
   static const runNowUniqueName = 'daily-sync-now';
 
   final Workmanager _workmanager;
+  final L10nReader _l10n;
 
   @override
   Future<void> scheduleDailySync() => _guard(
@@ -77,9 +80,7 @@ class WorkmanagerScheduler implements BackgroundScheduler {
     try {
       await action();
     } on Exception {
-      throw const BackgroundSchedulerException(
-        'Could not schedule the background refresh. Please try again.',
-      );
+      throw BackgroundSchedulerException(_l10n().errorSchedule);
     }
   }
 }

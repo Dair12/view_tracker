@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Icon, message and optional action shown when there is no content:
 /// empty lists, failed requests, hints.
 class MessageView extends StatelessWidget {
@@ -10,32 +12,37 @@ class MessageView extends StatelessWidget {
     this.body,
     this.action,
     this.isError = false,
-  });
+  }) : onRetry = null;
 
   /// A failure with a Retry button.
-  MessageView.error({
+  const MessageView.error({
     super.key,
     required this.title,
-    required VoidCallback onRetry,
+    required VoidCallback this.onRetry,
   }) : icon = Icons.error_outline,
        body = null,
        isError = true,
-       action = FilledButton.icon(
-         onPressed: onRetry,
-         icon: const Icon(Icons.refresh),
-         label: const Text('Retry'),
-       );
+       action = null;
 
   final IconData icon;
   final String title;
   final String? body;
   final Widget? action;
   final bool isError;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final onRetry = this.onRetry;
+    final action = onRetry == null
+        ? this.action
+        : FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: Text(context.l10n.retry),
+          );
     return Center(
       // Scrolls when the screen is too short, such as a phone in landscape.
       child: SingleChildScrollView(
@@ -75,10 +82,7 @@ class MessageView extends StatelessWidget {
                   ),
                 ),
               ],
-              if (action case final action?) ...[
-                const SizedBox(height: 14),
-                action,
-              ],
+              if (action != null) ...[const SizedBox(height: 14), action],
             ],
           ),
         ),

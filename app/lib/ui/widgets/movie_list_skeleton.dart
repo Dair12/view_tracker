@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Grey shapes in place of movie rows while the first page loads.
 class MovieListSkeleton extends StatelessWidget {
   const MovieListSkeleton({super.key});
@@ -7,7 +9,7 @@ class MovieListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Loading movies',
+      label: context.l10n.loadingMovies,
       child: ListView.builder(
         physics: const NeverScrollableScrollPhysics(),
         itemCount: 6,

@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -75,9 +78,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Generates lib/l10n/app_localizations*.dart from the .arb files.
+  generate: true
   assets:
     - assets/tmdb-logo.png
     - assets/fonts/OFL.txt
+    - assets/fonts/Onest-OFL.txt
   fonts:
     - family: Reddit Sans
       fonts:
@@ -90,6 +97,19 @@ flutter:
         - asset: assets/fonts/RedditSans-Bold.ttf
           weight: 700
         - asset: assets/fonts/RedditSans-ExtraBold.ttf
+          weight: 800
+    # Reddit Sans has no Cyrillic; these files hold only Cyrillic letters.
+    - family: Onest Cyrillic
+      fonts:
+        - asset: assets/fonts/Onest-Cyrillic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Onest-Cyrillic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Onest-Cyrillic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Onest-Cyrillic-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Onest-Cyrillic-ExtraBold.ttf
           weight: 800
 
   # To add assets to your application, add an assets section, like this:

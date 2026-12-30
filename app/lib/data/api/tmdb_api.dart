@@ -17,7 +17,10 @@ abstract class TmdbApi {
       _TmdbApi;
 
   @GET('movie/popular')
-  Future<MoviePage> getPopularMovies(@Query('page') int page);
+  Future<MoviePage> getPopularMovies(
+    @Query('page') int page, {
+    @Query('language') String? language,
+  });
 
   @GET('discover/movie')
   Future<MoviePage> discoverMovies({
@@ -34,11 +37,15 @@ abstract class TmdbApi {
     @Query('query') String query,
     @Query('page') int page, {
     @Query('include_adult') bool includeAdult = false,
+    @Query('language') String? language,
   });
 
   @GET('genre/movie/list')
-  Future<MovieGenres> getMovieGenres();
+  Future<MovieGenres> getMovieGenres({@Query('language') String? language});
 
   @GET('movie/{movie_id}')
-  Future<MovieDetail> getMovieDetails(@Path('movie_id') int movieId);
+  Future<MovieDetail> getMovieDetails(
+    @Path('movie_id') int movieId, {
+    @Query('language') String? language,
+  });
 }

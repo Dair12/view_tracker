@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../data/models/movie_discovery.dart';
 import '../movie_discovery_ui.dart';
 
@@ -41,7 +42,7 @@ class SortBar extends StatelessWidget implements PreferredSizeWidget {
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: Tooltip(
-            message: 'Filter and sort movies',
+            message: context.l10n.filterAndSortMovies,
             child: InkWell(
               onTap: onTap,
               child: Padding(
@@ -55,7 +56,7 @@ class SortBar extends StatelessWidget implements PreferredSizeWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          discovery.sort.label,
+                          discovery.sort.label(context.l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelLarge?.copyWith(
@@ -105,7 +106,7 @@ class _Count extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           '$value',
-          semanticsLabel: value == 1 ? '1 change' : '$value changes',
+          semanticsLabel: context.l10n.filterChanges(value),
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onPrimary,
             fontWeight: FontWeight.w700,

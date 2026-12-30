@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/library_status.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_detail.dart';
@@ -12,10 +13,12 @@ import '../../data/models/movie_genre.dart';
 import '../../data/repository/library_repository.dart';
 import '../../data/repository/movie_repository.dart';
 import '../../di/providers.dart';
+import '../library/library_status_icon.dart';
 import '../library/library_status_selector.dart';
 import '../theme/app_colors.dart';
 import '../widgets/movie_poster.dart';
 import '../widgets/pill.dart';
+import '../widgets/rating_text.dart';
 import 'movie_details_provider.dart';
 
 class MovieDetailsScreen extends ConsumerWidget {
@@ -47,7 +50,7 @@ class MovieDetailsScreen extends ConsumerWidget {
         titleSpacing: 4,
         leading: onClose != null
             ? IconButton(
-                tooltip: 'Close details',
+                tooltip: context.l10n.closeDetails,
                 icon: const Icon(Icons.close),
                 onPressed: onClose,
               )
@@ -60,14 +63,14 @@ class MovieDetailsScreen extends ConsumerWidget {
                   }
                 },
               ),
-        title: const Text('Movie details'),
+        title: Text(context.l10n.movieDetails),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3),
           child: SizedBox(
             height: 3,
             child: details.isLoading
-                ? const LinearProgressIndicator(
-                    semanticsLabel: 'Loading movie details',
+                ? LinearProgressIndicator(
+                    semanticsLabel: context.l10n.loadingMovieDetails,
                   )
                 : null,
           ),
@@ -93,7 +96,7 @@ class MovieDetailsScreen extends ConsumerWidget {
                       _DetailsError(
                         message: error is MovieRepositoryException
                             ? error.message
-                            : 'Could not load movie details. Please try again.',
+                            : context.l10n.errorLoadDetails,
                         onRetry: () => ref.invalidate(provider),
                       ),
                     if (movie != null) _MovieDescription(movie: movie),
@@ -116,6 +119,7 @@ class _MovieDescription extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final textTheme = theme.textTheme;
     final movie = this.movie;
     final details = movie is MovieDetail ? movie : null;
@@ -136,15 +140,17 @@ class _MovieDescription extends StatelessWidget {
             children: [
               Text(
                 date == null
-                    ? 'Release date unavailable'
-                    : 'Released ${MaterialLocalizations.of(context).formatFullDate(date)}',
+                    ? l10n.releaseDateUnavailable
+                    : l10n.releasedOn(
+                        MaterialLocalizations.of(context).formatFullDate(date),
+                      ),
               ),
               if (details != null) ...[
                 const ExcludeSemantics(child: Text(' · ')),
                 Text(
                   runtime != null && runtime > 0
-                      ? '$runtime min'
-                      : 'Runtime unavailable',
+                      ? l10n.runtimeMinutes(runtime)
+                      : l10n.runtimeUnavailable,
                 ),
               ],
             ],
@@ -169,19 +175,19 @@ class _MovieDescription extends StatelessWidget {
         Pill.rating(
           context,
           label: rating > 0
-              ? 'TMDB rating ${rating.toStringAsFixed(1)} / 10'
-              : 'Not yet rated on TMDB',
+              ? l10n.tmdbRatingOutOfTen(ratingText(l10n, rating))
+              : l10n.notRated,
         ),
         const SizedBox(height: 16),
         _LibraryStatusSection(movie: movie),
         const SizedBox(height: 16),
         Semantics(
           header: true,
-          child: Text('Synopsis', style: textTheme.titleSmall),
+          child: Text(l10n.synopsis, style: textTheme.titleSmall),
         ),
         const SizedBox(height: 4),
         Text(
-          synopsis.isEmpty ? 'No synopsis available.' : synopsis,
+          synopsis.isEmpty ? l10n.noSynopsis : synopsis,
           style: textTheme.bodyLarge?.copyWith(
             fontSize: 15.5,
             color: AppColors.of(context).bodyText,
@@ -261,7 +267,7 @@ class _LibraryStatusSection extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            'My library',
+            context.l10n.myLibrarySection,
             style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
@@ -287,15 +293,16 @@ class _LibraryStatusSection extends ConsumerWidget {
   ) async {
     final repository = ref.read(libraryRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     String message;
     try {
       if (status == null) {
         await repository.removeEntry(movie.id);
-        message = 'Removed from your library';
+        message = l10n.removedFromLibrary;
       } else {
         await repository.saveMovie(movie, status);
-        message = 'Saved to ${status.label}';
+        message = l10n.savedToStatus(status.label(l10n));
       }
     } on LibraryRepositoryException catch (e) {
       message = e.message;
@@ -352,7 +359,9 @@ class _EntryBar extends ConsumerWidget {
                             ? Duration.zero
                             : const Duration(milliseconds: 200),
                         child: Text(
-                          saved ? 'Edit library entry' : 'Add library entry',
+                          saved
+                              ? context.l10n.editLibraryEntry
+                              : context.l10n.addLibraryEntry,
                           key: ValueKey(saved),
                         ),
                       ),
@@ -401,7 +410,7 @@ class _DetailsError extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                label: Text(context.l10n.retry),
               ),
             ],
           ),

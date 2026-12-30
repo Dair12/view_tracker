@@ -35,5 +35,15 @@ class Movie {
 
   DateTime? get releaseDateTime => DateTime.tryParse(releaseDate ?? '');
 
+  /// This movie with another [overview], e.g. one in a fallback language.
+  Movie withOverview(String overview) => Movie(
+    id: id,
+    title: title,
+    overview: overview,
+    posterPath: posterPath,
+    releaseDate: releaseDate,
+    voteAverage: voteAverage,
+  );
+
   Map<String, dynamic> toJson() => _$MovieToJson(this);
 }

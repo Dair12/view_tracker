@@ -2,7 +2,7 @@
 
 ## Scope and routes
 
-ViewTracker is a Flutter application for Android and local Chrome development. TMDB supplies catalog metadata over HTTPS. Drift and SQLite store cached movie data and the personal library. SharedPreferences stores the theme and background-refresh preference. The app has no separate backend or user accounts.
+ViewTracker is a Flutter application for Android and local Chrome development. TMDB supplies catalog metadata over HTTPS. Drift and SQLite store cached movie data and the personal library. SharedPreferences stores the theme, language and background-refresh preference. The app has no separate backend or user accounts.
 
 | Route | Implemented behavior |
 | --- | --- |
@@ -11,7 +11,7 @@ ViewTracker is a Flutter application for Android and local Chrome development. T
 | `/library` | Reactive list of saved movies with All, Watched, Plan to Watch, and Dropped filters. Entries show the saved personal rating and full note when present, and sort by most recent update and then title. |
 | `/movies/:id` | Poster, synopsis, dates, runtime, genres, and TMDB rating. The summary stays available if the detail request fails. Status controls save or remove the movie. |
 | `/movies/:id/edit` | Create or edit status, favorite, optional integer rating from 1 to 10, and optional note up to 500 characters. Clearing an optional field clears its stored value. Saved entries load and edit locally. |
-| `/settings` | System, Light, and Dark theme choices, opt-in daily background refresh and reminders, manual refresh, and About with TMDB attribution. |
+| `/settings` | System, Light, and Dark theme choices, device, English, or Russian language, opt-in daily background refresh and reminders, manual refresh, and About with TMDB attribution. |
 
 Planned features include separate Trending and Now Playing feeds, search-specific filters, favorites filtering, library sort options and statistics, and JSON backup and restore.
 
@@ -31,6 +31,12 @@ Home uses `AppLifecycleListener` to recheck the active query when it is at least
 
 Discover's upcoming modes use the device calendar and TMDB primary release dates. Including upcoming applies no additional date bound. Excluding upcoming accepts release dates through today. Upcoming only starts tomorrow and requires a scheduled date. Explicit primary date bounds still apply.
 
+## Languages
+
+`lib/di/language_providers.dart` resolves the app locale from the saved choice or the device languages, with English as the fallback. Widgets read `context.l10n`; repositories, notifiers and the background task get the same translations from `appLocalizationsProvider`. Changing the language rebuilds the movie repository, so Home, Search, Details and genres load again. `TmdbMovieRepository` sends `language=ru-RU` for Russian and makes a second, English request only when a synopsis is missing. A **Results language** chosen in the filters takes priority.
+
+Library rows show the title that was stored when the movie was saved. Opening the movie, or a Popular refresh that contains it, stores the title in the current language.
+
 ## Persistence and offline behavior
 
 | Drift table | Purpose |
@@ -41,7 +47,7 @@ Discover's upcoming modes use the device calendar and TMDB primary release dates
 
 `AppDatabase` enables foreign keys. The v1 → v2 migration creates `feed_items`; schema fixtures and tests verify that old library data survives. The Drift repository watches the library and individual movie statuses. Library edits upsert movie and personal data in one transaction. A catalog summary preserves runtime and genre details stored earlier.
 
-The default Popular query shows page one from Drift while the initial TMDB request runs. `CachedMovieRepository` writes successful Popular results transactionally and reads them back from Drift. Page-one refresh replaces the feed and invalidates its old later pages. On connection failure, Home uses any saved page and labels it with its cache timestamp. A fresh installation needs one successful request before offline browsing. This is cache-first display with API-to-database updates for Popular. Search and filtered Discover remain online queries. Settings persist `theme_mode` and `background_refresh_enabled`.
+The default Popular query shows page one from Drift while the initial TMDB request runs. `CachedMovieRepository` writes successful Popular results transactionally and reads them back from Drift. Page-one refresh replaces the feed and invalidates its old later pages. On connection failure, Home uses any saved page and labels it with its cache timestamp. A fresh installation needs one successful request before offline browsing. This is cache-first display with API-to-database updates for Popular. Search and filtered Discover remain online queries. Settings persist `theme_mode`, `language` and `background_refresh_enabled`.
 
 ### Chrome storage
 
