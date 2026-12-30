@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/theme_preference.dart';
+import '../../l10n/l10n.dart';
 
 /// How a [ThemePreference] is applied and shown in the UI.
 extension ThemePreferenceUi on ThemePreference {
@@ -10,16 +11,16 @@ extension ThemePreferenceUi on ThemePreference {
     ThemePreference.dark => ThemeMode.dark,
   };
 
-  String get label => switch (this) {
-    ThemePreference.system => 'System default',
-    ThemePreference.light => 'Light',
-    ThemePreference.dark => 'Dark',
+  String label(AppLocalizations l10n) => switch (this) {
+    ThemePreference.system => l10n.themeSystem,
+    ThemePreference.light => l10n.themeLight,
+    ThemePreference.dark => l10n.themeDark,
   };
 
-  String get description => switch (this) {
-    ThemePreference.system => "Follow the phone's dark theme setting",
-    ThemePreference.light => 'Always use the light theme',
-    ThemePreference.dark => 'Always use the dark theme',
+  String description(AppLocalizations l10n) => switch (this) {
+    ThemePreference.system => l10n.themeSystemHint,
+    ThemePreference.light => l10n.themeLightHint,
+    ThemePreference.dark => l10n.themeDarkHint,
   };
 
   IconData get icon => switch (this) {

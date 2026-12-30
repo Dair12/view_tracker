@@ -15,6 +15,7 @@ import 'package:view_tracker/ui/settings/background_sync_notifier.dart';
 
 import 'fakes/fake_background.dart';
 import 'fakes/fake_settings_repository.dart';
+import 'helpers/phone_screen.dart';
 
 void main() {
   late FakeSettingsRepository settings;
@@ -104,6 +105,7 @@ void main() {
   testWidgets('Settings turns the daily refresh on, runs it and turns it off', (
     tester,
   ) async {
+    usePhoneScreen(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -145,6 +147,7 @@ void main() {
   testWidgets('Settings explains when Android background work is unavailable', (
     tester,
   ) async {
+    usePhoneScreen(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

@@ -11,6 +11,9 @@ import 'filled_field_border.dart';
 abstract final class AppTheme {
   static const _fontFamily = 'Reddit Sans';
 
+  /// Letters that Reddit Sans does not have.
+  static const _fontFallback = ['Onest Cyrillic'];
+
   static final ThemeData light = _build(_lightColors, AppColors.light);
   static final ThemeData dark = _build(_darkColors, AppColors.dark);
 
@@ -132,6 +135,7 @@ abstract final class AppTheme {
       materialTapTargetSize: MaterialTapTargetSize.padded,
       colorScheme: colors,
       fontFamily: _fontFamily,
+      fontFamilyFallback: _fontFallback,
       textTheme: _textTheme,
       extensions: [appColors],
     );

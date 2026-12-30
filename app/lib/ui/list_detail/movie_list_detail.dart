@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/movie.dart';
 import '../movie_details/movie_details_screen.dart';
 import '../widgets/message_view.dart';
@@ -86,10 +87,10 @@ class MovieListDetail extends ConsumerWidget {
               child: HeroMode(
                 enabled: false,
                 child: selected == null
-                    ? const Scaffold(
+                    ? Scaffold(
                         body: MessageView(
                           icon: Icons.movie_outlined,
-                          title: 'Select a movie to see its details',
+                          title: context.l10n.selectMovie,
                         ),
                       )
                     : MovieDetailsScreen(

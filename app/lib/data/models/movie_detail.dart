@@ -27,5 +27,17 @@ class MovieDetail extends Movie {
   final List<MovieGenre> genres;
 
   @override
+  MovieDetail withOverview(String overview) => MovieDetail(
+    id: id,
+    title: title,
+    overview: overview,
+    posterPath: posterPath,
+    releaseDate: releaseDate,
+    voteAverage: voteAverage,
+    runtime: runtime,
+    genres: genres,
+  );
+
+  @override
   Map<String, dynamic> toJson() => _$MovieDetailToJson(this);
 }

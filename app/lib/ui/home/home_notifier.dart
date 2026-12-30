@@ -4,6 +4,7 @@ import '../../data/models/movie_discovery.dart';
 import '../../data/models/movie_genre.dart';
 import '../../data/models/movie_page.dart';
 import '../../data/repository/movie_repository.dart';
+import '../../di/language_providers.dart';
 import '../../di/providers.dart';
 import 'home_state.dart';
 
@@ -121,7 +122,7 @@ class HomeNotifier extends AsyncNotifier<HomeState> {
       if (!requestRef.mounted) return;
       state = AsyncData(
         current.failLoadingMore(
-          'Could not load more movies. Please try again.',
+          ref.read(appLocalizationsProvider).errorLoadMore,
         ),
       );
     }

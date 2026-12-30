@@ -1,10 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/library_status.dart';
+import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
 
 extension LibraryStatusIcon on LibraryStatus {
-  /// Icon shown next to [LibraryStatus.label].
+  String label(AppLocalizations l10n) => switch (this) {
+    LibraryStatus.watched => l10n.statusWatched,
+    LibraryStatus.planToWatch => l10n.statusPlanToWatch,
+    LibraryStatus.dropped => l10n.statusDropped,
+  };
+
+  /// Icon shown next to [label].
   IconData get icon => switch (this) {
     LibraryStatus.watched => Icons.check_circle_outline,
     LibraryStatus.planToWatch => Icons.schedule,

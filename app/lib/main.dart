@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'background/background_sync.dart';
+import 'di/language_providers.dart';
 import 'di/providers.dart';
+import 'l10n/l10n.dart';
 import 'ui/app_router.dart';
 import 'ui/settings/theme_notifier.dart';
 import 'ui/settings/theme_preference_ui.dart';
@@ -34,6 +36,14 @@ class ViewTrackerApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'ViewTracker',
       debugShowCheckedModeBanner: false,
+      locale: ref.watch(appLocaleProvider),
+      supportedLocales: AppLocalizations.supportedLocales,
+      // Not AppLocalizations.localizationsDelegates: its Material strings
+      // are for the SDK's widgets, not for the ones from material_ui.
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themePreferenceProvider).themeMode,

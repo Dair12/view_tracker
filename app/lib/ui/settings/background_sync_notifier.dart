@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../background/background_scheduler.dart';
 import '../../data/repository/settings_repository.dart';
+import '../../di/language_providers.dart';
 import '../../di/providers.dart';
 
 /// Whether the daily background refresh is turned on.
@@ -37,8 +38,7 @@ class BackgroundSyncNotifier extends Notifier<bool> {
       await settings.setBackgroundSyncEnabled(enabled);
       return notificationsAllowed
           ? null
-          : 'Notifications are off, so there will be no reminders. '
-                'Movies still refresh daily.';
+          : ref.read(appLocalizationsProvider).notificationsOff;
     } on BackgroundSchedulerException catch (e) {
       return e.message;
     } on SettingsRepositoryException catch (e) {
@@ -50,7 +50,7 @@ class BackgroundSyncNotifier extends Notifier<bool> {
   Future<String> runNow() async {
     try {
       await ref.read(backgroundSchedulerProvider).runSyncNow();
-      return 'Refresh started in the background.';
+      return ref.read(appLocalizationsProvider).refreshStarted;
     } on BackgroundSchedulerException catch (e) {
       return e.message;
     }

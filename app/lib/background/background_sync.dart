@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../data/local/app_database.dart';
@@ -21,9 +22,16 @@ void callbackDispatcher() {
 
     // The task has no app ProviderScope, so it builds its own from the same
     // providers: same repositories, database and API client as the app.
+    // The saved language decides the language of movies and the reminder.
+    // Reload it: this isolate may hold values from an earlier run.
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.reload();
     final database = AppDatabase();
     final container = ProviderContainer(
-      overrides: [appDatabaseProvider.overrideWithValue(database)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        sharedPreferencesProvider.overrideWithValue(preferences),
+      ],
     );
     try {
       final result = await runDailySync(

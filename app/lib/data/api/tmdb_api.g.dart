@@ -21,9 +21,13 @@ class _TmdbApi implements TmdbApi {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<MoviePage> getPopularMovies(int page) async {
+  Future<MoviePage> getPopularMovies(int page, {String? language}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{r'page': page};
+    final queryParameters = <String, dynamic>{
+      r'page': page,
+      r'language': language,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<MoviePage>(
@@ -94,13 +98,16 @@ class _TmdbApi implements TmdbApi {
     String query,
     int page, {
     bool includeAdult = false,
+    String? language,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'query': query,
       r'page': page,
       r'include_adult': includeAdult,
+      r'language': language,
     };
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<MoviePage>(
@@ -125,9 +132,10 @@ class _TmdbApi implements TmdbApi {
   }
 
   @override
-  Future<MovieGenres> getMovieGenres() async {
+  Future<MovieGenres> getMovieGenres({String? language}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'language': language};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<MovieGenres>(
@@ -152,9 +160,10 @@ class _TmdbApi implements TmdbApi {
   }
 
   @override
-  Future<MovieDetail> getMovieDetails(int movieId) async {
+  Future<MovieDetail> getMovieDetails(int movieId, {String? language}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'language': language};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<MovieDetail>(

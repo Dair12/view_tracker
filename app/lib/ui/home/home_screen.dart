@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_discovery.dart';
 import '../../data/repository/movie_repository.dart';
@@ -79,8 +80,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: const Text('Could not refresh movies.'),
-            action: SnackBarAction(label: 'Retry', onPressed: notifier.refresh),
+            content: Text(context.l10n.errorRefresh),
+            action: SnackBarAction(
+              label: context.l10n.retry,
+              onPressed: notifier.refresh,
+            ),
           ),
         );
     });
@@ -92,7 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           title: const AppLogo(),
           actions: [
             IconButton(
-              tooltip: 'Search movies',
+              tooltip: context.l10n.searchMovies,
               icon: const Icon(Icons.search),
               onPressed: () => context.pushNamed('movieSearch'),
             ),
@@ -113,8 +117,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: MessageView(
                       icon: Icons.movie_filter_outlined,
                       title: discovery == MovieDiscovery.defaults
-                          ? 'No movies found'
-                          : 'No movies match these filters',
+                          ? context.l10n.noMoviesFound
+                          : context.l10n.noMoviesMatchFilters,
                     ),
                   )
                 : _MovieList(
@@ -128,7 +132,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: MessageView.error(
                 title: error is MovieRepositoryException
                     ? error.message
-                    : 'Something went wrong. Please try again.',
+                    : context.l10n.errorGeneric,
                 onRetry: () => ref.invalidate(provider),
               ),
             ),
@@ -216,8 +220,8 @@ class _MovieList extends StatelessWidget {
     return Column(
       children: [
         if (refreshingCache)
-          const LinearProgressIndicator(
-            semanticsLabel: 'Refreshing saved movies',
+          LinearProgressIndicator(
+            semanticsLabel: context.l10n.refreshingSavedMovies,
           )
         else if (cachedAt != null)
           _OfflineNotice(cachedAt: cachedAt),
@@ -255,7 +259,7 @@ class _OfflineNotice extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Offline. Showing movies saved $savedAt.',
+                  context.l10n.offlineNotice(savedAt),
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -294,7 +298,7 @@ class _ListFooter extends StatelessWidget {
           FilledButton.tonalIcon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: Text(context.l10n.retry),
           ),
         ],
       );
@@ -306,7 +310,7 @@ class _ListFooter extends StatelessWidget {
       );
     } else {
       child = Text(
-        "You've reached the end",
+        context.l10n.endOfList,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/library_status.dart';
 import '../widgets/pill_selector.dart';
 import 'library_status_icon.dart';
@@ -28,7 +29,7 @@ class LibraryStatusSelector extends StatelessWidget {
         for (final status in LibraryStatus.values)
           PillOption(
             value: status,
-            label: status.label,
+            label: status.label(context.l10n),
             icon: status.icon,
             selectedColor: switch (status) {
               LibraryStatus.watched => colors.primary,

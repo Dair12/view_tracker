@@ -15,7 +15,8 @@ import 'movie_repository.dart';
 /// and `movies` tables, and then read back from the database: the UI always
 /// shows what is stored on the device. When TMDB cannot be reached, the
 /// saved page is returned instead, with [MoviePage.cachedAt] set.
-/// Filtered queries, genres and details go straight to [_remote].
+/// Filtered queries, genres and details go straight to [_remote]; details
+/// also refresh the stored copy of a movie, e.g. after a language change.
 class CachedMovieRepository implements MovieRepository, PopularFeedCache {
   CachedMovieRepository(this._remote, this._db, {DateTime Function()? clock})
     : _now = clock ?? DateTime.now;
@@ -133,8 +134,21 @@ class CachedMovieRepository implements MovieRepository, PopularFeedCache {
   Future<List<MovieGenre>> getMovieGenres() => _remote.getMovieGenres();
 
   @override
-  Future<MovieDetail> getMovieDetails(int movieId) =>
-      _remote.getMovieDetails(movieId);
+  Future<MovieDetail> getMovieDetails(int movieId) async {
+    final movie = await _remote.getMovieDetails(movieId);
+    try {
+      await _db.transaction(() async {
+        final stored = _db.select(_db.movies)
+          ..where((row) => row.id.equals(movieId));
+        if (await stored.getSingleOrNull() != null) {
+          await _db.upsertMovie(movie, _now());
+        }
+      });
+    } on Exception {
+      // A failed cache write must not hide details that did load.
+    }
+    return movie;
+  }
 
   @override
   Future<MoviePage> searchMovies(String query, {int page = 1}) =>

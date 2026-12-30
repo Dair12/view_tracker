@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../data/models/movie.dart';
 import 'home/home_screen.dart';
 import 'library/edit_library_entry_screen.dart';
@@ -68,7 +69,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final movieId = int.tryParse(state.pathParameters['id'] ?? '');
           if (movieId == null || movieId <= 0) {
-            return const _UnknownRoute(message: 'Invalid movie ID.');
+            return _UnknownRoute(message: context.l10n.invalidMovieId);
           }
 
           final summary = state.extra;
@@ -85,7 +86,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final movieId = int.tryParse(state.pathParameters['id'] ?? '');
           if (movieId == null || movieId <= 0) {
-            return const _UnknownRoute(message: 'Invalid movie ID.');
+            return _UnknownRoute(message: context.l10n.invalidMovieId);
           }
           final summary = state.extra;
           return EditLibraryEntryScreen(
@@ -96,7 +97,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
     ],
-    errorBuilder: (_, _) => const _UnknownRoute(message: 'Page not found.'),
+    errorBuilder: (context, _) =>
+        _UnknownRoute(message: context.l10n.pageNotFound),
   );
   ref.onDispose(router.dispose);
   return router;
@@ -129,21 +131,21 @@ class _AppShell extends StatelessWidget {
                 index,
                 initialLocation: index == navigationShell.currentIndex,
               ),
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home),
+                  label: context.l10n.navHome,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.video_library_outlined),
-                  selectedIcon: Icon(Icons.video_library),
-                  label: 'Library',
+                  icon: const Icon(Icons.video_library_outlined),
+                  selectedIcon: const Icon(Icons.video_library),
+                  label: context.l10n.navLibrary,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: 'Settings',
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: context.l10n.settingsTitle,
                 ),
               ],
             ),
@@ -192,7 +194,7 @@ class _UnknownRoute extends StatelessWidget {
         title: message,
         action: FilledButton(
           onPressed: () => context.go('/home'),
-          child: const Text('Go to Home'),
+          child: Text(context.l10n.goHome),
         ),
       ),
     );

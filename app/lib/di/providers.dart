@@ -16,6 +16,7 @@ import '../data/repository/movie_repository.dart';
 import '../data/repository/settings_repository.dart';
 import '../data/repository/shared_prefs_settings_repository.dart';
 import '../data/repository/tmdb_movie_repository.dart';
+import 'language_providers.dart';
 
 /// Configured HTTP client for TMDB.
 final dioProvider = Provider<Dio>((ref) {
@@ -35,10 +36,14 @@ final tmdbApiProvider = Provider<TmdbApi>((ref) {
 });
 
 /// The only entry point the UI layer uses to get movie data. TMDB results
-/// for the Popular feed are saved in the database for offline use.
+/// for the Popular feed are saved in the database for offline use. It is
+/// rebuilt when the language changes, so movies load again translated.
 final movieRepositoryProvider = Provider<MovieRepository>((ref) {
   return CachedMovieRepository(
-    TmdbMovieRepository(ref.watch(tmdbApiProvider)),
+    TmdbMovieRepository(
+      ref.watch(tmdbApiProvider),
+      l10n: ref.watch(appLocalizationsProvider),
+    ),
     ref.watch(appDatabaseProvider),
   );
 });
@@ -60,12 +65,17 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 
 /// The only entry point the UI layer uses for app settings.
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
-  return SharedPrefsSettingsRepository(ref.watch(sharedPreferencesProvider));
+  return SharedPrefsSettingsRepository(
+    ref.watch(sharedPreferencesProvider),
+    // Translations depend on the saved language, so `ref.read` would report
+    // a circular dependency. This runs only later, when saving fails.
+    l10n: () => ref.container.read(appLocalizationsProvider),
+  );
 });
 
 /// Local notifications, used by Settings and by the background task.
 final notificationServiceProvider = Provider<NotificationService>((ref) {
-  return LocalNotificationService();
+  return LocalNotificationService(() => ref.read(appLocalizationsProvider));
 });
 
 /// Whether this build exposes the Android background controls.
@@ -73,10 +83,13 @@ final backgroundSyncAvailableProvider = Provider<bool>((ref) => !kIsWeb);
 
 /// Schedules and cancels the daily background refresh.
 final backgroundSchedulerProvider = Provider<BackgroundScheduler>((ref) {
-  return WorkmanagerScheduler();
+  return WorkmanagerScheduler(null, () => ref.read(appLocalizationsProvider));
 });
 
 /// The only entry point the UI layer uses for the personal movie library.
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
-  return DriftLibraryRepository(ref.watch(appDatabaseProvider));
+  return DriftLibraryRepository(
+    ref.watch(appDatabaseProvider),
+    l10n: () => ref.read(appLocalizationsProvider),
+  );
 });

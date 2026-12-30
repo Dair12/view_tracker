@@ -1,0 +1,308 @@
+{
+  "@@locale": "en",
+  "retry": "Retry",
+  "navHome": "Home",
+  "navLibrary": "Library",
+  "settingsTitle": "Settings",
+  "goHome": "Go to Home",
+  "invalidMovieId": "Invalid movie ID.",
+  "pageNotFound": "Page not found.",
+  "errorNoConnection": "No internet connection. Check your network and try again.",
+  "errorInvalidToken": "Invalid TMDB token. Check the value in env.json.",
+  "errorMissingToken": "TMDB_TOKEN is missing. Run the app with --dart-define-from-file=env.json",
+  "errorServer": "Server error ({status}). Please try again later.",
+  "@errorServer": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "errorLoadMovies": "Could not load movies. Please try again.",
+  "errorDetailsUnavailable": "Movie details are unavailable.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorLoadMore": "Could not load more movies. Please try again.",
+  "errorRefresh": "Could not refresh movies.",
+  "errorLoadEntry": "Could not load the library entry.",
+  "errorLoadMovie": "Could not load the movie.",
+  "errorLoadDetails": "Could not load movie details. Please try again.",
+  "errorLoadLibrary": "Could not load your library. Please try again.",
+  "errorSaveMovie": "Could not save the movie. Please try again.",
+  "errorRemoveMovie": "Could not remove the movie. Please try again.",
+  "errorSaveTheme": "Could not save the theme. Please try again.",
+  "errorSaveSetting": "Could not save the setting. Please try again.",
+  "errorSchedule": "Could not schedule the background refresh. Please try again.",
+  "searchMovies": "Search movies",
+  "noMoviesFound": "No movies found",
+  "noMoviesMatchFilters": "No movies match these filters",
+  "refreshingSavedMovies": "Refreshing saved movies",
+  "offlineNotice": "Offline. Showing movies saved {savedAt}.",
+  "@offlineNotice": {
+    "placeholders": {
+      "savedAt": {
+        "type": "String"
+      }
+    }
+  },
+  "endOfList": "You've reached the end",
+  "loadingMovies": "Loading movies",
+  "posterOf": "Poster of {title}",
+  "@posterOf": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownYear": "Unknown year",
+  "tmdbRating": "TMDB rating {rating}",
+  "@tmdbRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "tmdbRatingOutOfTen": "TMDB rating {rating} / 10",
+  "@tmdbRatingOutOfTen": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "notRated": "Not yet rated on TMDB",
+  "yourRating": "Your rating {rating}/10",
+  "@yourRating": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "yourNote": "Your note",
+  "filterAndSort": "Filter & sort",
+  "filterAndSortMovies": "Filter and sort movies",
+  "closeFilters": "Close filters",
+  "filterChanges": "{count, plural, =1{1 change} other{{count} changes}}",
+  "@filterChanges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sortBy": "Sort by",
+  "sortMostPopular": "Most popular",
+  "sortLeastPopular": "Least popular",
+  "sortNewest": "Newest releases",
+  "sortOldest": "Oldest releases",
+  "releaseYear": "Release year",
+  "anyYear": "Any year",
+  "enterFourDigitYear": "Enter a four-digit year.",
+  "popularOnly": "Popular movies only",
+  "popularOnlyHint": "Top {count} matches by TMDB popularity",
+  "@popularOnlyHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upcomingMovies": "Upcoming movies",
+  "upcomingInclude": "Include",
+  "upcomingExclude": "Exclude",
+  "upcomingOnly": "Only",
+  "upcomingHint": "Upcoming uses scheduled primary release dates.",
+  "genres": "Genres",
+  "loadingGenres": "Loading genres",
+  "errorLoadGenres": "Could not load genres.",
+  "retryGenres": "Retry genres",
+  "noGenres": "No genres available.",
+  "genresHint": "Match any selected genre.",
+  "advancedFilters": "Advanced TMDB filters",
+  "advancedFiltersHint": "Ratings, credits and availability",
+  "reset": "Reset",
+  "apply": "Apply",
+  "includeAdult": "Include adult titles",
+  "includeVideos": "Include videos",
+  "groupRelease": "Release, language and country",
+  "groupRatings": "Ratings, runtime and certifications",
+  "groupCredits": "Credits, companies and keywords",
+  "groupAvailability": "Streaming availability",
+  "creditsHint": "Use TMDB IDs. A comma means all, and a pipe means any.",
+  "releaseTypesHint": "Release types: 1 premiere, 2 limited theatrical, 3 theatrical, 4 digital, 5 physical, 6 TV.",
+  "certificationNeedsRegion": "Set a release region for certification.",
+  "streamingNeedsRegion": "Set a streaming region first.",
+  "useValue": "Use {expected}.",
+  "@useValue": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "exampleYear": "Four-digit year",
+  "exampleDate": "YYYY-MM-DD",
+  "exampleRating": "0 to 10",
+  "exampleCount": "Any",
+  "monetizationValues": "flatrate, free, ads, rent or buy",
+  "expectedCountry": "a country code such as US",
+  "expectedLanguage": "a language code such as en",
+  "expectedLocale": "a locale such as en-US",
+  "expectedYear": "a four-digit year",
+  "expectedDate": "YYYY-MM-DD",
+  "expectedRating": "a number from 0 to 10",
+  "expectedCount": "a non-negative whole number",
+  "expectedIds": "TMDB IDs such as 12|18",
+  "expectedReleaseTypes": "numbers 1–6 such as 2|3",
+  "optionReleaseYear": "Release year (TMDB year)",
+  "optionPrimaryFrom": "Primary release from",
+  "optionPrimaryTo": "Primary release through",
+  "optionReleaseFrom": "Release date from",
+  "optionReleaseTo": "Release date through",
+  "optionRegion": "Release region",
+  "optionReleaseType": "Release types",
+  "optionLanguage": "Original language",
+  "optionCountry": "Country of origin",
+  "optionLocale": "Results language",
+  "optionExcludedGenres": "Exclude genre IDs",
+  "optionMinRating": "Minimum TMDB rating",
+  "optionMaxRating": "Maximum TMDB rating",
+  "optionMinVotes": "Minimum votes",
+  "optionMaxVotes": "Maximum votes",
+  "optionMinRuntime": "Minimum runtime (min)",
+  "optionMaxRuntime": "Maximum runtime (min)",
+  "optionCertification": "Certification",
+  "optionMinCertification": "Minimum certification",
+  "optionMaxCertification": "Maximum certification",
+  "optionCertificationCountry": "Certification country",
+  "optionCast": "Cast IDs",
+  "optionCrew": "Crew IDs",
+  "optionPeople": "Cast or crew IDs",
+  "optionCompanies": "Production company IDs",
+  "optionExcludedCompanies": "Exclude production company IDs",
+  "optionKeywords": "Keyword IDs",
+  "optionExcludedKeywords": "Exclude keyword IDs",
+  "optionWatchRegion": "Streaming region",
+  "optionProviders": "Watch provider IDs",
+  "optionExcludedProviders": "Exclude watch provider IDs",
+  "optionMonetization": "Availability types",
+  "statusWatched": "Watched",
+  "statusPlanToWatch": "Plan to Watch",
+  "statusDropped": "Dropped",
+  "libraryTitle": "My Library",
+  "filterAll": "All",
+  "libraryEmptyForStatus": "No movies in {status}",
+  "@libraryEmptyForStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryEmpty": "No saved movies yet",
+  "libraryEmptyHint": "Open a movie and choose Watched, Plan to Watch or Dropped.",
+  "browseMovies": "Browse movies",
+  "selectMovie": "Select a movie to see its details",
+  "libraryEntry": "Library entry",
+  "loadingLibraryEntry": "Loading library entry",
+  "addEntry": "Add entry",
+  "editEntry": "Edit entry",
+  "saveEntry": "Save entry",
+  "saving": "Saving…",
+  "status": "Status",
+  "favorite": "Favorite",
+  "personalRating": "Personal rating (optional)",
+  "personalRatingHint": "Whole number from 1 to 10",
+  "errorRatingRange": "Enter a rating from 1 to 10.",
+  "noteOptional": "Note (optional)",
+  "errorNoteTooLong": "Keep the note to 500 characters.",
+  "searchHint": "Type a movie title to search",
+  "searchNoResults": "No movies found for “{query}”",
+  "@searchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "clearSearch": "Clear search",
+  "movieDetails": "Movie details",
+  "closeDetails": "Close details",
+  "loadingMovieDetails": "Loading movie details",
+  "releaseDateUnavailable": "Release date unavailable",
+  "releasedOn": "Released {date}",
+  "@releasedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runtimeMinutes": "{minutes} min",
+  "@runtimeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "runtimeUnavailable": "Runtime unavailable",
+  "synopsis": "Synopsis",
+  "noSynopsis": "No synopsis available.",
+  "myLibrarySection": "My library",
+  "removedFromLibrary": "Removed from your library",
+  "savedToStatus": "Saved to {status}",
+  "@savedToStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "editLibraryEntry": "Edit library entry",
+  "addLibraryEntry": "Add library entry",
+  "appearance": "Appearance",
+  "themeSystem": "System default",
+  "themeSystemHint": "Follow the phone's dark theme setting",
+  "themeLight": "Light",
+  "themeLightHint": "Always use the light theme",
+  "themeDark": "Dark",
+  "themeDarkHint": "Always use the dark theme",
+  "languageSection": "Language",
+  "languageSystem": "Device language",
+  "errorSaveLanguage": "Could not save the language. Please try again.",
+  "background": "Background",
+  "dailyRefresh": "Daily refresh and reminders",
+  "dailyRefreshHint": "Once a day, when online and the battery is not low: updates Popular movies and reminds you about Plan to Watch.",
+  "runNow": "Run now",
+  "runNowHint": "Start the background refresh right away",
+  "androidOnly": "Daily refresh and reminders are available on Android.",
+  "about": "About",
+  "tmdbLogo": "The Movie Database logo",
+  "tmdbNotice": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+  "notificationsOff": "Notifications are off, so there will be no reminders. Movies still refresh daily.",
+  "refreshStarted": "Refresh started in the background.",
+  "reminderChannel": "Plan to Watch reminders",
+  "reminderChannelHint": "A daily reminder about the movies you plan to watch",
+  "reminderTitle": "{count, plural, =1{You have 1 movie to watch} other{You have {count} movies to watch}}",
+  "@reminderTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderMore": "{titles} and {count} more",
+  "@reminderMore": {
+    "placeholders": {
+      "titles": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -4,10 +4,10 @@ ViewTracker is an Android Flutter app for discovering movies and keeping a perso
 
 ## Stack
 
-- Flutter and Dart provide the UI and type-safe models. Material 3 uses a custom neutral-and-orange color scheme with the bundled Reddit Sans font (SIL Open Font License) and supports system, light, and dark themes.
+- Flutter and Dart provide the UI and type-safe models. Material 3 uses a custom neutral-and-orange color scheme with the bundled Reddit Sans font (SIL Open Font License) and supports system, light, and dark themes. Cyrillic letters come from a bundled subset of Onest (also OFL).
 - Riverpod owns feature state and injects repositories. go_router preserves the navigation stacks of the Home, Library, and Settings tabs. Search opens from Home.
 - Dio, Retrofit, and json_serializable provide typed TMDB requests and DTOs.
-- Drift and SQLite store movies, the Popular feed, and library entries. SharedPreferences stores theme and background-refresh preferences. Cached Network Image handles poster caching.
+- Drift and SQLite store movies, the Popular feed, and library entries. SharedPreferences stores theme, language and background-refresh preferences. Cached Network Image handles poster caching.
 - Android WorkManager refreshes Popular and can post a Plan to Watch reminder through flutter_local_notifications.
 
 ## Setup
@@ -59,6 +59,10 @@ flutter test --platform chrome test/home_offline_test.dart test/movie_details_te
 ```
 
 Regenerate Retrofit, DTO, or Drift code with `dart run build_runner build` when their declarations change.
+
+## Translations
+
+The app is available in English and Russian. It follows the device language, and Settings can override it. Texts live in `lib/l10n/app_en.arb` and `lib/l10n/app_ru.arb`; after editing them run `flutter gen-l10n` and commit the generated files. Movie titles, synopses and genres are requested from TMDB in the app language. A synopsis that TMDB has no Russian text for is shown in English.
 
 ## Signed release
 

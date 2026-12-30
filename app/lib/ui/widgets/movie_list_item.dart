@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/models/library_status.dart';
 import '../../data/models/movie.dart';
 import '../library/library_status_icon.dart';
 import '../theme/app_colors.dart';
 import 'movie_poster.dart';
 import 'pill.dart';
+import 'rating_text.dart';
 
 /// One movie in a feed: text on the left, poster on the right, and a thin
 /// line below.
@@ -75,8 +77,9 @@ class MovieListItem extends StatelessWidget {
     final colors = theme.colorScheme;
     final textTheme = theme.textTheme;
     final status = this.status;
+    final l10n = context.l10n;
     final overview = movie.overview.trim();
-    final rating = movie.voteAverage.toStringAsFixed(1);
+    final rating = ratingText(l10n, movie.voteAverage);
     // The row's own fill is the pill colour while it is selected.
     final pillColor = selected ? colors.surface : null;
 
@@ -84,7 +87,7 @@ class MovieListItem extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          movie.releaseYear ?? 'Unknown year',
+          movie.releaseYear ?? l10n.unknownYear,
           style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
         ),
         const SizedBox(height: 2),
@@ -112,7 +115,7 @@ class MovieListItem extends StatelessWidget {
           children: [
             if (status != null)
               Pill(
-                label: status.label,
+                label: status.label(l10n),
                 icon: status.icon,
                 iconColor: status.textColor(context),
                 labelColor: status.textColor(context),
@@ -120,11 +123,11 @@ class MovieListItem extends StatelessWidget {
               ),
             Pill.rating(
               context,
-              label: status == null ? rating : 'TMDB rating $rating',
+              label: status == null ? rating : l10n.tmdbRating(rating),
               color: pillColor,
             ),
             if (personalRating case final personal?)
-              Pill(label: 'Your rating $personal/10', color: pillColor),
+              Pill(label: l10n.yourRating(personal), color: pillColor),
           ],
         ),
       ],
@@ -159,7 +162,10 @@ class _Note extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('Your note', style: theme.textTheme.labelLarge),
+                  child: Text(
+                    context.l10n.yourNote,
+                    style: theme.textTheme.labelLarge,
+                  ),
                 ),
                 Text(
                   text,

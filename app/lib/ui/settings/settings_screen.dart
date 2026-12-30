@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/app_language.dart';
 import '../../data/models/theme_preference.dart';
+import '../../di/language_providers.dart';
 import '../../di/providers.dart';
+import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
+import '../widgets/pill_selector.dart';
 import 'background_sync_notifier.dart';
 import 'theme_notifier.dart';
 import 'theme_preference_ui.dart';
@@ -24,19 +28,19 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final selected = ref.watch(themePreferenceProvider);
     final backgroundAvailable = ref.watch(backgroundSyncAvailableProvider);
     final syncEnabled =
         backgroundAvailable && ref.watch(backgroundSyncProvider);
-    final bodyStyle = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(color: AppColors.of(context).bodyText);
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: AppColors.of(context).bodyText);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         children: [
-          const _SectionHeader('Appearance'),
+          _SectionHeader(l10n.appearance),
           RadioGroup<ThemePreference>(
             groupValue: selected,
             onChanged: (preference) {
@@ -52,23 +56,45 @@ class SettingsScreen extends ConsumerWidget {
                   RadioListTile<ThemePreference>(
                     value: preference,
                     controlAffinity: ListTileControlAffinity.trailing,
-                    title: Text(preference.label),
-                    subtitle: Text(preference.description),
+                    title: Text(preference.label(l10n)),
+                    subtitle: Text(preference.description(l10n)),
                     secondary: Icon(preference.icon),
                   ),
               ],
             ),
           ),
           const _SectionDivider(),
-          const _SectionHeader('Background'),
+          _SectionHeader(l10n.languageSection),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: PillSelector<AppLanguage>(
+              selected: ref.watch(appLanguageProvider),
+              onSelected: (language) => _report(
+                context,
+                ref.read(appLanguageProvider.notifier).select(language),
+              ),
+              options: [
+                for (final language in AppLanguage.values)
+                  PillOption(
+                    value: language,
+                    // Each language is named in that language, so it can be
+                    // found whatever the app shows now.
+                    label: switch (language) {
+                      AppLanguage.system => l10n.languageSystem,
+                      AppLanguage.english => 'English',
+                      AppLanguage.russian => 'Русский',
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const _SectionDivider(),
+          _SectionHeader(l10n.background),
           if (backgroundAvailable) ...[
             SwitchListTile(
               secondary: const Icon(Icons.sync),
-              title: const Text('Daily refresh and reminders'),
-              subtitle: const Text(
-                'Once a day, when online and the battery is not low: '
-                'updates Popular movies and reminds you about Plan to Watch.',
-              ),
+              title: Text(l10n.dailyRefresh),
+              subtitle: Text(l10n.dailyRefreshHint),
               value: syncEnabled,
               onChanged: (enabled) => _report(
                 context,
@@ -77,8 +103,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.play_circle_outline),
-              title: const Text('Run now'),
-              subtitle: const Text('Start the background refresh right away'),
+              title: Text(l10n.runNow),
+              subtitle: Text(l10n.runNowHint),
               enabled: syncEnabled,
               onTap: () => _report(
                 context,
@@ -89,12 +115,12 @@ class SettingsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                'Daily refresh and reminders are available on Android.',
+                l10n.androidOnly,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
           const _SectionDivider(),
-          const _SectionHeader('About'),
+          _SectionHeader(l10n.about),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             child: Row(
@@ -102,15 +128,10 @@ class SettingsScreen extends ConsumerWidget {
                 Image.asset(
                   'assets/tmdb-logo.png',
                   width: 56,
-                  semanticLabel: 'The Movie Database logo',
+                  semanticLabel: l10n.tmdbLogo,
                 ),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    'This product uses the TMDB API but is not endorsed or certified by TMDB.',
-                    style: bodyStyle,
-                  ),
-                ),
+                Expanded(child: Text(l10n.tmdbNotice, style: bodyStyle)),
               ],
             ),
           ),
